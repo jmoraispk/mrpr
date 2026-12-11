@@ -44,7 +44,33 @@ test('the setup names the server, points at a colleague, and shows three steps',
     'href',
     'https://gitlab.other.org/oauth/applications',
   )
-  expect(screen.getByText(`${window.location.origin}/app/`)).toBeInTheDocument()
+  // Step 2 to copy, step 3 for an application made earlier.
+  expect(screen.getAllByText(`${window.location.origin}/app/`)).toHaveLength(2)
+  expect(screen.getByText(/Using an application made earlier\?/)).toBeInTheDocument()
+})
+
+test('a plain-http page says sign-in cannot work there, instead of doing nothing', () => {
+  // jsdom has no isSecureContext; a browser at http://10.x:5173 reports false.
+  Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true })
+  try {
+    render(<SetupView server={SERVER} onBack={() => {}} />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/only on https pages and on localhost/)
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled()
+  } finally {
+    Reflect.deleteProperty(window, 'isSecureContext')
+  }
+})
+
+test('a sign-in that fails shows why', async () => {
+  const user = userEvent.setup()
+  signIn.mockRejectedValueOnce(new Error('GitLab is down'))
+  render(<SetupView server={SERVER} onBack={() => {}} />)
+
+  await user.type(screen.getByLabelText('Application ID'), ID)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('GitLab is down')
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
 })
 
 test('values can be copied', async () => {
