@@ -29,6 +29,8 @@ function mr(id: number, over: Partial<QueueMr> = {}): QueueMr {
     labels: [],
     headSha: 'h1',
     needsRebase: false,
+    sourceBranch: `branch-${id}`,
+    targetBranch: 'main',
     state: 'opened',
     mergedAt: null,
     ...over,

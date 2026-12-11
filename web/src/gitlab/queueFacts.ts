@@ -34,6 +34,9 @@ export interface QueueMr {
   headSha: string | null
   /** Behind its target on a project that needs rebasing (your own MRs show it). */
   needsRebase: boolean
+  /** The branch it merges from, and the one it merges into: an MR targeting another's source is stacked on it. */
+  sourceBranch: string
+  targetBranch: string
 }
 
 /** One signed-in host's queue MRs, or why they could not be fetched. */
@@ -49,10 +52,11 @@ const FIELDS = `id iid title webUrl createdAt updatedAt state mergedAt project {
   author { username name avatarUrl bot }
   reviewers { nodes { username name mergeRequestInteraction { reviewState } } }
   diffStatsSummary { additions deletions fileCount } headPipeline { status }
-  labels { nodes { title } } diffHeadSha shouldBeRebased`
+  labels { nodes { title } } diffHeadSha shouldBeRebased sourceBranch targetBranch`
 
 /**
- * Measured against GitLab's complexity budget: 200 for both lists (with shouldBeRebased), under the
+ * Measured against GitLab's complexity budget: 200 for both lists (with shouldBeRebased; the two branch
+ * names are plain strings and add a few), under the
  * default limit of 250. Kept apart from the per-poll query for that reason.
  */
 const QUERY = `query Facts {
@@ -88,6 +92,8 @@ interface RawMr {
   labels: { nodes: { title: string }[] }
   diffHeadSha: string | null
   shouldBeRebased: boolean | null
+  sourceBranch: string
+  targetBranch: string
 }
 
 const numericId = (gid: string) => Number(gid.slice(gid.lastIndexOf('/') + 1))
@@ -130,6 +136,8 @@ function toQueueMr(raw: RawMr): QueueMr {
     labels: raw.labels.nodes.map((label) => label.title),
     headSha: raw.diffHeadSha,
     needsRebase: Boolean(raw.shouldBeRebased),
+    sourceBranch: raw.sourceBranch,
+    targetBranch: raw.targetBranch,
   }
 }
 

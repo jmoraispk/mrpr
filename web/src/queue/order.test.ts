@@ -2,7 +2,17 @@ import { expect, test } from 'vitest'
 
 import type { QueueMr } from '../gitlab/queueFacts'
 import type { QueueRow } from './model'
-import { directionLabel, filterRows, groupRows, repoGroupId, sortRows, type ListFilters, type ListOrder } from './order'
+import {
+  directionLabel,
+  filterRows,
+  groupRows,
+  repoGroupId,
+  rowShown,
+  sortRows,
+  stackRows,
+  type ListFilters,
+  type ListOrder,
+} from './order'
 
 function facts(over: Partial<QueueMr> = {}): QueueMr {
   return {
@@ -166,4 +176,27 @@ test('without All MRs, MRs nobody involved you in are hidden; notification-only 
   const rows = [mine, review, note, other]
   expect(iids(filterRows(rows, NONE, ''))).toEqual([1, 2, 3])
   expect(iids(filterRows(rows, { ...NONE, allMrs: true }, ''))).toEqual([1, 2, 3, 4])
+})
+
+test('a stack follows its base, in the place of its earliest row; the others keep their order', () => {
+  const on = (source: string, target: string) => ({ mr: facts({ sourceBranch: source, targetBranch: target }) })
+  const rows = [row(3, on('c', 'b')), row(9, on('solo', 'main')), row(1, on('a', 'main')), row(2, on('b', 'a')), row(4, on('d', 'a'))]
+  const [group] = groupRows(rows)
+  expect(iids(group.rows)).toEqual([1, 2, 3, 4, 9])
+  expect(group.stacks).toEqual({
+    'h:1': { base: 'h:1', depth: 0, above: 3 },
+    'h:2': { base: 'h:1', depth: 1, above: 0 },
+    'h:3': { base: 'h:1', depth: 2, above: 0 },
+    'h:4': { base: 'h:1', depth: 1, above: 0 },
+  })
+  expect(iids(group.rows.filter((r) => rowShown(group, r, [])))).toEqual([1, 9])
+  expect(iids(group.rows.filter((r) => rowShown(group, r, ['h:1'])))).toEqual([1, 2, 3, 4, 9])
+})
+
+test("stacks never cross repositories, and two MRs on each other's branches still list once", () => {
+  const on = (source: string, target: string) => facts({ sourceBranch: source, targetBranch: target })
+  const loop = stackRows([row(1, { mr: on('a', 'b') }), row(2, { mr: on('b', 'a') })])
+  expect(iids(loop.rows).sort()).toEqual([1, 2])
+  const apart = groupRows([row(1, { project: 'g/a', mr: on('a', 'main') }), row(2, { project: 'g/b', mr: on('b', 'a') })])
+  expect(apart.map((g) => g.stacks)).toEqual([{}, {}])
 })

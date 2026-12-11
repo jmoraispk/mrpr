@@ -13,6 +13,7 @@ import {
   TAB_LABELS,
   TABS,
   filterRows,
+  rowShown,
   type RowGroup,
   type SidebarView,
   type SortBy,
@@ -135,17 +136,32 @@ export function Sidebar({
         canUp={index > 0}
         canDown={index < list.groups.length - 1}
       >
-        {group.rows.map((row) => (
-          <MrRow
-            key={row.key}
-            row={row}
-            selected={row.key === selectedKey}
-            current={row.key === openKey}
-            onOpen={() => onOpenRow(row)}
-            onAction={() => (view === 'snoozed' ? onUnsnoozeRow(row) : onDoneRow(row))}
-            action={view === 'snoozed' ? (row.snoozed ? 'unsnooze' : null) : row.done ? 'undone' : 'done'}
-          />
-        ))}
+        {group.rows.map((row) => {
+          const place = group.stacks?.[row.key]
+          // A stack's MRs fold under its base; the one open on the right always shows.
+          if (!rowShown(group, row, list.openStacks) && row.key !== openKey) return null
+          return (
+            <MrRow
+              key={row.key}
+              row={row}
+              selected={row.key === selectedKey}
+              current={row.key === openKey}
+              onOpen={() => onOpenRow(row)}
+              onAction={() => (view === 'snoozed' ? onUnsnoozeRow(row) : onDoneRow(row))}
+              action={view === 'snoozed' ? (row.snoozed ? 'unsnooze' : null) : row.done ? 'undone' : 'done'}
+              stack={
+                place
+                  ? {
+                      depth: place.depth,
+                      above: place.above,
+                      open: list.openStacks.includes(place.base),
+                      onToggle: () => list.toggleStack(place.base),
+                    }
+                  : undefined
+              }
+            />
+          )
+        })}
       </MrGroup>
     ))
   } else if (view === 'snoozed' && !list.narrowed) {

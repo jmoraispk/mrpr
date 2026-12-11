@@ -61,6 +61,8 @@ export interface FakeMergeRequest {
     headSha: string
     createdAt: string
     needsRebase: boolean
+    sourceBranch: string
+    targetBranch: string
   }>
   /** What the MR page's MrOverview query reports. */
   overview?: Partial<{
@@ -204,6 +206,8 @@ export function createFakeGitLab() {
       labels: { nodes: (f.labels ?? []).map((title) => ({ title })) },
       diffHeadSha: f.headSha ?? 'sha-head',
       shouldBeRebased: f.needsRebase ?? false,
+      sourceBranch: f.sourceBranch ?? `branch-${mr.id}`,
+      targetBranch: f.targetBranch ?? 'main',
     }
   }
 

@@ -13,6 +13,7 @@ export function MrRow({
   onOpen,
   onAction,
   action = 'done',
+  stack,
 }: {
   row: QueueRow
   selected: boolean
@@ -22,6 +23,8 @@ export function MrRow({
   onAction: () => void
   /** The row's button: ✓ (mark done, or back to To do when done), Unsnooze (snoozed view), or none. */
   action?: 'done' | 'undone' | 'unsnooze' | null
+  /** In a stack: how deep, and on its base how many MRs sit above it, whether they show, and a way to fold them. */
+  stack?: { depth: number; above: number; open: boolean; onToggle: () => void }
 }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -35,7 +38,8 @@ export function MrRow({
       ref={ref}
       className={`sb-row${selected ? ' is-selected' : ''}${current ? ' is-current' : ''}${
         needsYou ? ' is-needs-you' : ''
-      }${row.done ? ' is-done' : ''}`}
+      }${row.done ? ' is-done' : ''}${stack?.depth ? ' is-stacked' : ''}`}
+      style={stack?.depth ? { paddingLeft: `calc(25px + ${Math.min(stack.depth, 4) * 14}px)` } : undefined}
       aria-current={current ? 'true' : undefined}
       data-key={row.key}
       onClick={onOpen}
@@ -98,6 +102,21 @@ export function MrRow({
           {shortTime(row.updatedAt)}
         </time>
       </p>
+      {stack && stack.depth === 0 && stack.above > 0 ? (
+        <button
+          type="button"
+          className="sb-stack-toggle"
+          aria-expanded={stack.open}
+          aria-label={`${stack.open ? 'Hide' : 'Show'} ${stack.above} stacked on !${row.iid}`}
+          onClick={(event) => {
+            // The row opens on click; this button never does.
+            event.stopPropagation()
+            stack.onToggle()
+          }}
+        >
+          <span aria-hidden="true">{stack.open ? '▾' : '▸'}</span> {stack.above} stacked on this
+        </button>
+      ) : null}
     </article>
   )
 }

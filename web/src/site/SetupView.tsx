@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { platform } from '../platform/platform'
-import { redirectUri, signIn } from './auth'
+import { redirectUri, signIn, signInBlocker } from './auth'
 import { siteConfig } from './config'
 import type { Server } from './server'
 import { validateApplicationId } from './applicationId'
@@ -45,6 +45,8 @@ export function SetupView({
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const redirect = redirectUri()
+  const blocker = signInBlocker()
+  const [busy, setBusy] = useState(false)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -54,9 +56,15 @@ export function SetupView({
       return
     }
     setError(null)
-    const site = { host: server.host, clientId: result.clientId }
-    await rememberHost(platform().store, site)
-    await signIn(site, window.location.hash || '#/', siteConfig().scopes)
+    setBusy(true)
+    try {
+      const site = { host: server.host, clientId: result.clientId }
+      await rememberHost(platform().store, site)
+      await signIn(site, window.location.hash || '#/', siteConfig().scopes)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure))
+      setBusy(false)
+    }
   }
 
   return (
@@ -76,15 +84,15 @@ export function SetupView({
       </header>
       <ol className="setup-steps">
         <li className="setup-step">
-          <a href={tutorial(1)} target="_blank" rel="noreferrer">
-            <img src={tutorial(1)} alt="GitLab's Applications page with the Add new application button marked" />
-          </a>
           <h2>
             <span className="setup-number">1</span> Open your Applications page and click
             "Add new application"
           </h2>
           <a className="setup-open" href={`${server.origin}/oauth/applications`} target="_blank" rel="noreferrer">
             Open {server.host} applications ↗
+          </a>
+          <a href={tutorial(1)} target="_blank" rel="noreferrer">
+            <img src={tutorial(1)} alt="GitLab's Applications page with the Add new application button marked" />
           </a>
         </li>
         <li className="setup-step">
@@ -120,6 +128,12 @@ export function SetupView({
               It's at the top of GitLab's page, labelled "Application ID". The
               Secret below it is not what Mr. PR needs.
             </p>
+            <p className="setup-hint">
+              Using an application made earlier? Its Redirect URI must include{' '}
+              <code>{redirect}</code>. If it doesn't, edit the application in
+              GitLab and add it on a line of its own, or GitLab will refuse the
+              sign-in.
+            </p>
             <input
               id="application-id"
               autoComplete="off"
@@ -127,8 +141,11 @@ export function SetupView({
               value={value}
               onChange={(event) => setValue(event.target.value)}
             />
-            {error ? <p className="signin-notice" role="alert">{error}</p> : null}
-            <button className="signin-button" type="submit">Sign in</button>
+            {blocker ? <p className="signin-notice" role="alert">{blocker}</p> : null}
+            {error && error !== blocker ? <p className="signin-notice" role="alert">{error}</p> : null}
+            <button className="signin-button" type="submit" disabled={busy || blocker !== null}>
+              {busy ? 'Opening GitLab…' : 'Sign in'}
+            </button>
           </form>
         </li>
       </ol>

@@ -77,6 +77,13 @@ function SignIn({ config, notice }: { config: SiteConfig; notice: string | null 
     await signIn(site, returnTo(), config.scopes)
   }
 
+  /** Sign in, showing why it failed rather than doing nothing. */
+  function attempt(work: Promise<void>) {
+    void work.catch((failure: unknown) =>
+      setLinkError(failure instanceof Error ? failure.message : String(failure)),
+    )
+  }
+
   async function continueWith(event: FormEvent) {
     event.preventDefault()
     const parsed = parseServer(link)
@@ -90,6 +97,8 @@ function SignIn({ config, notice }: { config: SiteConfig; notice: string | null 
       const resolved = await resolveServer(parsed.server, config)
       if (resolved.site) await go(resolved.site, resolved.source !== 'config')
       else setView({ setup: parsed.server })
+    } catch (failure) {
+      setLinkError(failure instanceof Error ? failure.message : String(failure))
     } finally {
       setBusy(false)
     }
@@ -126,7 +135,7 @@ function SignIn({ config, notice }: { config: SiteConfig; notice: string | null 
             <button
               type="button"
               className="signin-again"
-              onClick={() => void signInWithFullAccess(stuck)}
+              onClick={() => attempt(signInWithFullAccess(stuck))}
             >
               sign in with full access
             </button>
@@ -161,7 +170,7 @@ function SignIn({ config, notice }: { config: SiteConfig; notice: string | null 
                 <button
                   className="signin-button"
                   type="button"
-                  onClick={() => void signIn(site, returnTo(), config.scopes)}
+                  onClick={() => attempt(signIn(site, returnTo(), config.scopes))}
                 >
                   <span className="signin-button-label">Sign in with GitLab</span>
                   <span className="signin-button-host">{site.host}</span>

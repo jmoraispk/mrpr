@@ -222,3 +222,53 @@ test('a refused beforeWrite stops the write before it is sent', async () => {
   await expect(client.request('POST', '/thing')).rejects.toThrow('no')
   expect(sent).toBe(false)
 })
+
+test('a read that gets a 429 waits Retry-After and asks again; the meter counts both', async () => {
+  const { resetRequestMeter, requestStats } = await import('./requestMeter')
+  resetRequestMeter()
+  let calls = 0
+  server.use(
+    http.get(`${BASE}/projects/g%2Fp/merge_requests/4/diffs`, () => {
+      calls += 1
+      return calls === 1
+        ? HttpResponse.json({ message: 'slow down' }, { status: 429, headers: { 'Retry-After': '0' } })
+        : HttpResponse.json([])
+    }),
+  )
+  await expect(client().request('GET', '/projects/g%2Fp/merge_requests/4/diffs')).resolves.toEqual([])
+  expect(calls).toBe(2)
+  const stats = requestStats()
+  expect(stats).toMatchObject({ total: 2, throttled: 1, inFlight: 0 })
+  expect(stats.byLabel).toEqual([
+    expect.objectContaining({ label: 'GET /projects/:id/merge_requests/:iid/diffs', count: 2 }),
+  ])
+})
+
+test('a write that gets a 429 is never sent twice', async () => {
+  let calls = 0
+  server.use(
+    http.post(`${BASE}/projects/1/merge_requests/2/approve`, () => {
+      calls += 1
+      return HttpResponse.json({ message: 'slow down' }, { status: 429, headers: { 'Retry-After': '0' } })
+    }),
+  )
+  await expect(client().request('POST', '/projects/1/merge_requests/2/approve')).rejects.toMatchObject({
+    code: 'gitlab_rate_limited',
+  })
+  expect(calls).toBe(1)
+})
+
+test('a GraphQL mutation that gets a 429 is never sent twice; a query is', async () => {
+  let calls = 0
+  server.use(
+    http.post('https://gitlab.example.com/api/graphql', () => {
+      calls += 1
+      return HttpResponse.json({ message: 'slow down' }, { status: 429, headers: { 'Retry-After': '0' } })
+    }),
+  )
+  await expect(client().graphql('mutation Approve { x }')).rejects.toMatchObject({ status: 429 })
+  expect(calls).toBe(1)
+  calls = 0
+  await expect(client().graphql('query Facts { x }')).rejects.toMatchObject({ status: 429 })
+  expect(calls).toBe(3)
+})

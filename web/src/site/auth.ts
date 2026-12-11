@@ -118,12 +118,24 @@ async function authorizeUrl(site: SiteHost, pending: Pending): Promise<string> {
   return url.toString()
 }
 
+/**
+ * Why this page can't sign in, if it can't: the browser hands out the crypto
+ * that sign-in needs only on https pages and on localhost, so a page opened
+ * at a plain-http address such as http://10.0.0.5:5173 has none.
+ */
+export function signInBlocker(): string | null {
+  if (window.isSecureContext !== false && globalThis.crypto?.subtle) return null
+  return `Sign-in can't work at ${window.location.origin}: browsers allow it only on https pages and on localhost. Open Mr. PR over https, or as http://localhost.`
+}
+
 export async function signIn(
   site: SiteHost,
   returnTo: string,
   scopes = 'api',
   navigate: (url: string) => void = (url) => window.location.assign(url),
 ): Promise<void> {
+  const blocker = signInBlocker()
+  if (blocker) throw new Error(blocker)
   // A server that refused `read_api` once is asked for `api` from then on.
   const scope = scopes === 'api' || (await fullScopeHosts()).includes(site.host) ? 'api' : scopes
   const pending: Pending = {

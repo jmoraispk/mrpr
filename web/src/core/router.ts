@@ -35,6 +35,7 @@ import {
   unreadCount,
   updateInbox,
 } from '../inbox/store'
+import type { GitLabClient } from '../gitlab/client'
 import { platform } from '../platform/platform'
 import type { InlineCommentInput, ReviewTarget } from '../transport/types'
 import { getHost, listHosts } from './hosts'
@@ -43,11 +44,34 @@ import { scrubToken } from './scrub'
 
 /** How long the merged list may take before the queue goes on without it. */
 export const MERGED_TIMEOUT = { ms: 8_000 }
-// The last merged list each host answered, for when a read fails.
-const lastMerged = new Map<string, QueueMr[]>()
+/**
+ * How long a merged list stands before it is read again. MRs merge rarely next to how often the
+ * queue is read (every minute), so the merged list is read again sooner only when an MR left the
+ * open list since the last read: that one may have just merged.
+ */
+export const MERGED_REREAD_MS = 5 * 60_000
+// The last merged list each host answered (for when a read fails, and to skip reads), when, and
+// the open MRs read beside it.
+const lastMerged = new Map<string, { mrs: QueueMr[]; at: number }>()
+const lastOpen = new Map<string, Set<number>>()
 /** Tests start from no merged list. */
 export function forgetMergedMrs(): void {
   lastMerged.clear()
+  lastOpen.clear()
+}
+
+/** The merged MRs of the last MERGED_DAYS: read now, or the last list if a read is not due or fails. */
+function mergedFor(hostId: string, client: GitLabClient): Promise<QueueMr[]> {
+  const since = new Date(Date.now() - MERGED_DAYS * 24 * 3_600_000)
+  // Merged MRs are extra: a slow or failing read never holds up or empties the open ones; the
+  // last list read stands in for it.
+  return fetchMergedMrs(client, since, AbortSignal.timeout(MERGED_TIMEOUT.ms)).then(
+    (mrs) => {
+      lastMerged.set(hostId, { mrs, at: Date.now() })
+      return mrs
+    },
+    () => lastMerged.get(hostId)?.mrs ?? [],
+  )
 }
 
 export { scrubToken }
@@ -186,19 +210,18 @@ async function runHub(op: string, payload: unknown): Promise<unknown> {
           const base = { hostId: host.id, host: host.host, username: host.username }
           try {
             const client = await platform().clientFor(host)
-            const since = new Date(Date.now() - MERGED_DAYS * 24 * 3_600_000)
-            const [open, merged] = await Promise.all([
+            const cached = lastMerged.get(host.id)
+            const due = !cached || Date.now() - cached.at >= MERGED_REREAD_MS
+            // When due, both lists are read side by side; otherwise only if an MR left the open list.
+            const [open, early] = await Promise.all([
               fetchQueueMrs(client),
-              // Merged MRs are extra: a slow or failing read never holds up or
-              // empties the open ones; the last list read stands in for it.
-              fetchMergedMrs(client, since, AbortSignal.timeout(MERGED_TIMEOUT.ms)).then(
-                (mrs) => {
-                  lastMerged.set(host.id, mrs)
-                  return mrs
-                },
-                () => lastMerged.get(host.id) ?? [],
-              ),
+              due ? mergedFor(host.id, client) : null,
             ])
+            const before = lastOpen.get(host.id)
+            const openIds = new Set(open.map((mr) => mr.id))
+            lastOpen.set(host.id, openIds)
+            const left = before ? [...before].some((id) => !openIds.has(id)) : false
+            const merged = early ?? (left ? await mergedFor(host.id, client) : (cached?.mrs ?? []))
             // An MR merged between the two reads is the merged one.
             const mergedIds = new Set(merged.map((mr) => mr.id))
             const mrs = [...open.filter((mr) => !mergedIds.has(mr.id)), ...merged]
