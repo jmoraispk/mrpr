@@ -349,3 +349,19 @@ test('a slow merged query does not hold up the open MRs', async () => {
     MERGED_TIMEOUT.ms = before
   }
 })
+
+test('the merged list is read once per five minutes, and again early when an MR leaves the open list', async () => {
+  const gitlab = createFakeGitLab()
+  gitlab.add(fakeMergeRequest(9))
+  gitlab.add(fakeMergeRequest(11))
+  gitlab.lists.reviewing.push(9, 11)
+  const merged = () => gitlab.calls.filter((call) => call === 'MergedFacts').length
+
+  await handleMessage({ kind: 'mrpr/hub', op: 'listQueue' })
+  await handleMessage({ kind: 'mrpr/hub', op: 'listQueue' })
+  expect(merged()).toBe(1)
+
+  gitlab.lists.reviewing.splice(gitlab.lists.reviewing.indexOf(11), 1)
+  await handleMessage({ kind: 'mrpr/hub', op: 'listQueue' })
+  expect(merged()).toBe(2)
+})

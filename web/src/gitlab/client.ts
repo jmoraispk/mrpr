@@ -1,6 +1,42 @@
 import { codeForStatus, GitLabError } from './errors'
+import { labelFor, startRequest } from './requestMeter'
 
 const TIMEOUT_MS = 30_000
+/**
+ * How long to wait before asking again after a 429, when GitLab's Retry-After
+ * is not readable (it is not a CORS-safelisted header). Reads only: a write
+ * is never sent twice.
+ */
+export const THROTTLE_WAITS_MS = [5_000, 15_000]
+const RETRY_AFTER_CAP_MS = 60_000
+
+function retryAfterMs(response: Response): number | null {
+  const value = response.headers.get('retry-after')
+  if (!value) return null
+  const seconds = Number(value)
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - Date.now()
+  return Number.isFinite(ms) && ms >= 0 ? Math.min(ms, RETRY_AFTER_CAP_MS) : null
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason)
+    const timer = setTimeout(resolve, ms)
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        reject(signal.reason)
+      },
+      { once: true },
+    )
+  })
+}
+
+/** A GraphQL body that only reads. */
+const isQuery = (json: unknown) =>
+  Boolean(json && typeof json === 'object' && 'query' in json) &&
+  !/^\s*mutation\b/.test(String((json as { query: unknown }).query))
 
 export interface RequestOptions {
   json?: unknown
@@ -46,10 +82,33 @@ export class GitLabClient {
     return url.toString()
   }
 
+  /** One request, counted by the request meter; a read that gets a 429 waits and asks again. */
   private async send(
     method: string,
     url: string,
     options: RequestOptions = {},
+  ): Promise<{ response: Response; credential: string }> {
+    const label = labelFor(method, url, options.json)
+    const safe = method === 'GET' || isQuery(options.json)
+    for (let attempt = 0; ; attempt += 1) {
+      const finish = startRequest(label)
+      let sent: { response: Response; credential: string }
+      try {
+        sent = await this.sendOnce(method, url, options)
+      } catch (error) {
+        finish(0, attempt > 0)
+        throw error
+      }
+      finish(sent.response.status, attempt > 0)
+      if (sent.response.status !== 429 || !safe || attempt >= THROTTLE_WAITS_MS.length) return sent
+      await sleep(retryAfterMs(sent.response) ?? THROTTLE_WAITS_MS[attempt], options.signal)
+    }
+  }
+
+  private async sendOnce(
+    method: string,
+    url: string,
+    options: RequestOptions,
   ): Promise<{ response: Response; credential: string }> {
     const credential =
       typeof this.auth === 'string' ? this.auth : await this.auth()

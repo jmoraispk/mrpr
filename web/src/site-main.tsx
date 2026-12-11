@@ -17,15 +17,25 @@ import { siteConfig } from './site/config'
 import { loadCustomHosts, adoptSite } from './site/servers'
 import { finishSignInIfReturning } from './site/returning'
 import { SiteApp } from './site/SiteApp'
+import { FetchBar } from './site/FetchBar'
+import { requestStats } from './gitlab/requestMeter'
 
 const config = siteConfig()
 const store = createLocalStore()
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: 1, refetchOnWindowFocus: false, refetchOnReconnect: false },
+    queries: {
+      // The client already waited out a 429 twice; asking once more only adds to the load.
+      retry: (failures, error) => failures < 1 && (error as { status?: number }).status !== 429,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    },
   },
 })
+
+// For measuring from the console: mrprRequests() or mrprRequests(1) for the last minute.
+Object.assign(window, { mrprRequests: (minutes?: number) => requestStats(minutes) })
 
 
 async function start(): Promise<void> {
@@ -42,6 +52,7 @@ async function start(): Promise<void> {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
+        <FetchBar />
         <SiteApp config={config} notice={notice} />
       </QueryClientProvider>
     </StrictMode>,

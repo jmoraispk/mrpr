@@ -15,6 +15,8 @@ import { useDone, useLastLook, useSnoozedMrs } from './state'
 
 export const QUEUE_QUERY_KEY = ['queue'] as const
 const NO_HOSTS: QueueHost[] = []
+/** How fresh the MR list must be for an inbox poll not to read it again. */
+export const INBOX_REREAD_MS = 30_000
 
 /** Everything the queue screen shows, refreshed with the inbox and every minute. */
 export function useQueue() {
@@ -31,11 +33,15 @@ export function useQueue() {
     refetchInterval: 60_000,
     staleTime: 30_000,
   })
-  // A poll that changed the inbox likely changed the MRs too.
+  // A poll that changed the inbox likely changed the MRs too. Every poll writes the inbox, so
+  // a list read in the last half minute stands: otherwise this and the minute's refetch would
+  // read the MRs twice a minute.
   useEffect(
     () =>
       platform().store.subscribe((keys) => {
-        if (keys.includes(INBOX_KEY)) {
+        if (!keys.includes(INBOX_KEY)) return
+        const read = queryClient.getQueryState(QUEUE_QUERY_KEY)?.dataUpdatedAt ?? 0
+        if (Date.now() - read >= INBOX_REREAD_MS) {
           void queryClient.invalidateQueries({ queryKey: QUEUE_QUERY_KEY })
         }
       }),

@@ -1,0 +1,117 @@
+/**
+ * Every GitLab request this page makes: how many are running now (for the
+ * progress bar) and what the last ten minutes held (for `mrprRequests()` in
+ * the console). Nothing here leaves the browser, and no URL is kept whole:
+ * project paths and ids are folded out of each label.
+ */
+
+export interface RequestRecord {
+  /** When it started (ms). */
+  at: number
+  /** `GET /projects/:id/merge_requests/:iid/diffs`, or `graphql Facts`. */
+  label: string
+  /** HTTP status; 0 when it never got an answer. */
+  status: number
+  ms: number
+  /** Waited out a 429 and asked again. */
+  retried: boolean
+}
+
+export interface RequestStats {
+  windowMinutes: number
+  total: number
+  perMinute: number
+  /** 429 answers. */
+  throttled: number
+  failed: number
+  medianMs: number
+  inFlight: number
+  /** Busiest first. */
+  byLabel: { label: string; count: number; medianMs: number }[]
+}
+
+const KEEP_MS = 10 * 60_000
+let records: RequestRecord[] = []
+let inFlight = 0
+const listeners = new Set<(inFlight: number) => void>()
+
+const notify = () => {
+  for (const listener of listeners) listener(inFlight)
+}
+
+/** `/projects/g%2Fp/merge_requests/12/diffs?page=2` → `/projects/:id/merge_requests/:iid/diffs`. */
+export function labelFor(method: string, url: string, body?: unknown): string {
+  if (body && typeof body === 'object' && 'query' in body) {
+    const query = String((body as { query: unknown }).query)
+    const name = /^\s*(query|mutation)\s+(\w+)/.exec(query)
+    return `graphql ${name ? name[2] : 'anonymous'}`
+  }
+  const path = new URL(url).pathname.replace(/^.*?\/api\/v4/, '')
+  const folded = path
+    .replace(/^\/projects\/[^/]+/, '/projects/:id')
+    .replace(/\/merge_requests\/\d+/, '/merge_requests/:iid')
+    .replace(/\/discussions\/[^/]+/, '/discussions/:id')
+    .replace(/\/files\/[^/]+/, '/files/:path')
+    .replace(/\/\d+(?=\/|$)/g, '/:n')
+  return `${method} ${folded}`
+}
+
+/** Mark a request started; call the returned function with its status when it ends. */
+export function startRequest(label: string): (status: number, retried?: boolean) => void {
+  const at = Date.now()
+  inFlight += 1
+  notify()
+  let done = false
+  return (status, retried = false) => {
+    if (done) return
+    done = true
+    inFlight -= 1
+    const now = Date.now()
+    records = records.filter((record) => now - record.at < KEEP_MS)
+    records.push({ at, label, status, ms: now - at, retried })
+    notify()
+  }
+}
+
+/** Called with the number of requests running whenever it changes; returns an unsubscribe. */
+export function subscribeInFlight(listener: (inFlight: number) => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export const requestsInFlight = () => inFlight
+
+const median = (values: number[]) => {
+  if (!values.length) return 0
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.floor(sorted.length / 2)]
+}
+
+/** What the last `minutes` (at most ten) of requests looked like. */
+export function requestStats(minutes = 10, now = Date.now()): RequestStats {
+  const windowMinutes = Math.min(Math.max(minutes, 1), KEEP_MS / 60_000)
+  const recent = records.filter((record) => now - record.at < windowMinutes * 60_000)
+  const groups = new Map<string, number[]>()
+  for (const record of recent) groups.set(record.label, [...(groups.get(record.label) ?? []), record.ms])
+  return {
+    windowMinutes,
+    total: recent.length,
+    perMinute: Math.round((recent.length / windowMinutes) * 10) / 10,
+    throttled: recent.filter((record) => record.status === 429).length,
+    failed: recent.filter((record) => record.status === 0 || record.status >= 400).length,
+    medianMs: median(recent.map((record) => record.ms)),
+    inFlight,
+    byLabel: [...groups]
+      .map(([label, times]) => ({ label, count: times.length, medianMs: median(times) }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
+  }
+}
+
+/** Tests start from nothing. */
+export function resetRequestMeter(): void {
+  records = []
+  inFlight = 0
+  notify()
+}
