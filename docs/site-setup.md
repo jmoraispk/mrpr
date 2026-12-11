@@ -121,6 +121,9 @@ it shows. Add `https://mrpr.dev/app/` to the GitLab application's redirect URIs.
 Open http://localhost:5173/app/ and sign in. The landing page is at
 http://localhost:5173/.
 
+To try a build on your phone, or to use Mr. PR from a phone when GitLab is
+behind a VPN, see [phone-access.md](./phone-access.md).
+
 ## Using the queue
 
 After signing in, the app is two panels: every merge request in a sidebar on

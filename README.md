@@ -32,6 +32,7 @@ design, so this is not a secret, and it names no people.
 
 Because the browser is the only thing that reaches GitLab, a self-managed
 instance behind your company VPN works as long as your browser can reach it.
+That goes for your phone too: see [docs/phone-access.md](./docs/phone-access.md).
 
 ## What it does today
 
