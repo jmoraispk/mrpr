@@ -13,6 +13,7 @@ import type { QueueRow } from '../model'
 import {
   filterRows,
   groupRows,
+  rowShown,
   sortRows,
   type ListFilters,
   type ListOrder,
@@ -33,6 +34,9 @@ export interface SidebarList {
   setOrder: (next: ListOrder) => void
   collapsed: string[]
   toggleGroup: (id: string) => void
+  /** Base row keys of the stacks shown open; the others list only their base. */
+  openStacks: string[]
+  toggleStack: (base: string) => void
   /** Whose MRs are listed, and how many each tab holds with the current search and filters. */
   tab: SidebarTab
   setTab: (next: SidebarTab) => void
@@ -72,6 +76,7 @@ export function useSidebarList(
   const [tab, setTab] = useSidebarTab()
   const [listView, setListView] = useListView()
   const [search, setSearch] = useState('')
+  const [openStacks, setOpenStacks] = useState<string[]>([])
   const [groupOrder, setGroupOrder] = useGroupOrder()
   const [names, setNames] = useGroupNames()
   const listed = useMemo(
@@ -99,8 +104,11 @@ export function useSidebarList(
   }, [inTab, order, groupOrder, names, view, muted])
   const listedIds = groups.map((group) => group.id)
   const flat = useMemo(
-    () => groups.filter((group) => !collapsed.includes(group.id)).flatMap((group) => group.rows),
-    [groups, collapsed],
+    () =>
+      groups
+        .filter((group) => !collapsed.includes(group.id))
+        .flatMap((group) => group.rows.filter((row) => rowShown(group, row, openStacks))),
+    [groups, collapsed, openStacks],
   )
   return {
     groups,
@@ -110,6 +118,9 @@ export function useSidebarList(
     order,
     setOrder,
     collapsed,
+    openStacks,
+    toggleStack: (base) =>
+      setOpenStacks(openStacks.includes(base) ? openStacks.filter((other) => other !== base) : [...openStacks, base]),
     toggleGroup: (id) =>
       setCollapsed(collapsed.includes(id) ? collapsed.filter((other) => other !== id) : [...collapsed, id]),
     moveGroup: (id, target, place) => setGroupOrder(movedOrder(listedIds, groupOrder, id, target, place)),

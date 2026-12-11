@@ -49,6 +49,68 @@ export interface RowGroup {
   needsYou: number
   /** A muted repository's group, in the snoozed view. */
   muted?: boolean
+  /** Row key → its place in a stack, for rows in stacks of two or more. */
+  stacks?: Record<string, StackPlace>
+}
+
+/** Where a row sits in a stack: MRs each targeting the source branch of the one below. */
+export interface StackPlace {
+  /** The bottom MR's row key: the one to review first, and the one the stack folds under. */
+  base: string
+  /** 0 for the base, 1 for the MR on it, and so on. */
+  depth: number
+  /** On the base: how many MRs sit above it. 0 on the others. */
+  above: number
+}
+
+const branchKey = (row: QueueRow, branch: string) => `${row.hostId}\n${row.project}\n${branch}`
+
+/**
+ * Stacks kept together: each base (an MR not targeting another listed MR's branch) followed by
+ * the MRs on it, depth first. A stack takes the place of its earliest row, so the sort still
+ * decides where it goes; rows in no stack keep their order.
+ */
+export function stackRows(rows: QueueRow[]): { rows: QueueRow[]; stacks: Record<string, StackPlace> } {
+  const bySource = new Map<string, QueueRow>()
+  for (const row of rows) if (row.mr?.sourceBranch) bySource.set(branchKey(row, row.mr.sourceBranch), row)
+  const below = (row: QueueRow): QueueRow | undefined => {
+    const parent = row.mr?.targetBranch ? bySource.get(branchKey(row, row.mr.targetBranch)) : undefined
+    return parent === row ? undefined : parent
+  }
+  const children = new Map<QueueRow, QueueRow[]>()
+  for (const row of rows) {
+    const parent = below(row)
+    if (parent) children.set(parent, [...(children.get(parent) ?? []), row])
+  }
+  const baseOf = (row: QueueRow): QueueRow => {
+    // Two MRs targeting each other's branches would loop: the first seen twice is the base.
+    const seen = new Set<QueueRow>()
+    let at = row
+    for (let next = below(at); next && !seen.has(next); next = below(at)) {
+      seen.add(at)
+      at = next
+    }
+    return at
+  }
+  const out: QueueRow[] = []
+  const stacks: Record<string, StackPlace> = {}
+  const placed = new Set<QueueRow>()
+  for (const row of rows) {
+    const base = baseOf(row)
+    if (placed.has(base)) continue
+    const tree: [QueueRow, number][] = []
+    const walk = (at: QueueRow, depth: number) => {
+      if (placed.has(at)) return
+      placed.add(at)
+      tree.push([at, depth])
+      for (const child of children.get(at) ?? []) walk(child, depth + 1)
+    }
+    walk(base, 0)
+    out.push(...tree.map(([at]) => at))
+    if (tree.length < 2) continue
+    for (const [at, depth] of tree) stacks[at.key] = { base: base.key, depth, above: depth ? 0 : tree.length - 1 }
+  }
+  return { rows: out, stacks }
 }
 
 const time = (iso: string) => Date.parse(iso) || 0
@@ -116,18 +178,31 @@ export function filterRows(
 
 export const repoGroupId = (row: QueueRow) => `repo:${row.hostId}:${row.project}`
 
-/** One group per repository, ordered by their first row. Rows keep the order they come in. */
+/**
+ * One group per repository, ordered by their first row. Rows keep the order they come in, except
+ * that a stack's MRs follow its base (see stackRows).
+ */
 export function groupRows(rows: QueueRow[]): RowGroup[] {
   const byRepo = new Map<string, QueueRow[]>()
   for (const row of rows) {
     const id = repoGroupId(row)
     byRepo.set(id, [...(byRepo.get(id) ?? []), row])
   }
-  return [...byRepo].map(([id, list]) => ({
-    id,
-    repo: list[0].project,
-    name: list[0].project,
-    rows: list,
-    needsYou: list.filter((row) => row.attention === 'needs-you').length,
-  }))
+  return [...byRepo].map(([id, list]) => {
+    const stacked = stackRows(list)
+    return {
+      id,
+      repo: list[0].project,
+      name: list[0].project,
+      rows: stacked.rows,
+      needsYou: list.filter((row) => row.attention === 'needs-you').length,
+      stacks: stacked.stacks,
+    }
+  })
+}
+
+/** Whether a row shows: in no stack, a stack's base, or in a stack that is open. */
+export function rowShown(group: RowGroup, row: QueueRow, open: readonly string[]): boolean {
+  const place = group.stacks?.[row.key]
+  return !place || place.depth === 0 || open.includes(place.base)
 }

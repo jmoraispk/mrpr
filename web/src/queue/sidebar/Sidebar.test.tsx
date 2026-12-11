@@ -25,7 +25,8 @@ function mr(id: number, over: Partial<QueueMr> = {}): QueueMr {
     author: { username: 'ana', name: 'Ana', avatarUrl: null, bot: false },
     reviewers: [{ username: 'joao', name: 'Joao', state: 'UNREVIEWED' }],
     additions: 120, deletions: 10, files: 2, pipeline: 'SUCCESS', labels: [], headSha: 'h',
-    needsRebase: false, state: 'opened', mergedAt: null, ...over,
+    needsRebase: false, state: 'opened', mergedAt: null,
+    sourceBranch: `branch-${id}`, targetBranch: 'main', ...over,
   }
 }
 
@@ -166,6 +167,21 @@ test('one click opens a row', () => {
   expect(onOpen).toHaveBeenCalledOnce()
   expect(onOpen.mock.calls[0][0]).toMatchObject({ iid: 2 })
   expect(screen.queryByRole('button', { name: 'Open full view' })).toBeNull()
+})
+
+test('a stack folds under its base MR; its toggle shows the rest without opening the base', () => {
+  const stacked = [
+    mr(11, { title: 'Stack base', sourceBranch: 'base', targetBranch: 'main' }),
+    mr(12, { title: 'Stack middle', sourceBranch: 'mid', targetBranch: 'base' }),
+    mr(13, { title: 'Stack top', sourceBranch: 'top', targetBranch: 'mid' }),
+  ]
+  const { onOpen } = show(rowsOf(stacked))
+  expect(titles()).toEqual(['Stack base'])
+  fireEvent.click(screen.getByRole('button', { name: 'Show 2 stacked on !11' }))
+  expect(titles()).toEqual(['Stack base', 'Stack middle', 'Stack top'])
+  expect(onOpen).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Hide 2 stacked on !11' }))
+  expect(titles()).toEqual(['Stack base'])
 })
 
 test('the sort menu and its direction button reorder each group, and are saved', async () => {
