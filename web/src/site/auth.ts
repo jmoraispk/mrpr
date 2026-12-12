@@ -92,6 +92,17 @@ export async function rememberFullScope(host: string): Promise<void> {
 }
 
 /**
+ * The server of any sign-in this tab started and never finished. GitLab shows
+ * its own error page, rather than come back, when the application does not
+ * list this page's Redirect URI.
+ */
+export function unfinishedSignIn(): string | null {
+  const raw = sessionStorage.getItem(PENDING_KEY)
+  if (!raw) return null
+  return (JSON.parse(raw) as Pending).host
+}
+
+/**
  * The server of a read-only sign-in this tab started and never finished. GitLab
  * may show its own error page, rather than come back, when its application
  * does not allow `read_api`: the way out is signing in with full access.

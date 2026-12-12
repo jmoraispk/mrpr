@@ -2207,6 +2207,7 @@ button.primary-action {
   padding: 12px 18px; border: 0; border-radius: 10px; background: #12161f;
   color: #f4f4f0; font: inherit; font-weight: 600; cursor: pointer;
 }
+.signin-notice code { padding: 1px 4px; font-size: 12px; word-break: break-all; display: inline; color: #12161f; background: #ecece6; }
 .signin .signin-again {
   align-self: center; border: 0; background: none; color: #5b6170;
   font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer;
