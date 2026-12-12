@@ -1,11 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 
 import { shortTime } from '../../hub/relativeTime'
 import type { QueueRow } from '../model'
+import { ReviewMark } from '../ReviewMark'
 
 const ACTION_LABEL = { done: 'Mark done', undone: 'Move back to To do', unsnooze: 'Unsnooze' } as const
 
-/** One MR: title, then number, author, size and when it last changed. A click opens it. */
+/**
+ * One MR: title, then number, author, size, its reviewers' marks and when it last changed. In a
+ * stack it also shows its branches, and the base says to review it first. A click opens it.
+ */
 export function MrRow({
   row,
   selected,
@@ -33,13 +37,15 @@ export function MrRow({
   }, [selected])
   const unread = row.items.some((item) => !item.read)
   const needsYou = row.attention === 'needs-you' || row.attention === 'returned'
+  // A stack's base is the MR to review first: the others build on it.
+  const base = stack?.depth === 0 && stack.above > 0
   return (
     <article
       ref={ref}
       className={`sb-row${selected ? ' is-selected' : ''}${current ? ' is-current' : ''}${
         needsYou ? ' is-needs-you' : ''
       }${row.done ? ' is-done' : ''}${stack?.depth ? ' is-stacked' : ''}`}
-      style={stack?.depth ? { paddingLeft: `calc(25px + ${Math.min(stack.depth, 4) * 14}px)` } : undefined}
+      style={stack?.depth ? ({ '--stack-depth': Math.min(stack.depth, 4) } as CSSProperties) : undefined}
       aria-current={current ? 'true' : undefined}
       data-key={row.key}
       onClick={onOpen}
@@ -49,6 +55,7 @@ export function MrRow({
           {unread ? <span className="sb-unread" aria-label="Unread" /> : null}
           <span className="sb-title-text">{row.title}</span>
         </h3>
+        {base && row.mr?.state !== 'merged' ? <span className="sb-first">Review first</span> : null}
         {action ? (
           <button
             type="button"
@@ -92,6 +99,16 @@ export function MrRow({
             <span className="q-minus">−{row.mr.deletions}</span>
           </>
         ) : null}
+        {row.mr?.reviewers.length ? (
+          <>
+            {' · '}
+            <span className="sb-reviews">
+              {row.mr.reviewers.map((reviewer) => (
+                <ReviewMark key={reviewer.username} state={reviewer.state} who={reviewer.name} size={13} />
+              ))}
+            </span>
+          </>
+        ) : null}
         {' · '}
         {row.mr?.state === 'merged' ? (
           <>
@@ -102,6 +119,11 @@ export function MrRow({
           {shortTime(row.updatedAt)}
         </time>
       </p>
+      {stack && row.mr ? (
+        <p className="sb-branch" title={`${row.mr.sourceBranch} into ${row.mr.targetBranch}`}>
+          {row.mr.sourceBranch} → {row.mr.targetBranch}
+        </p>
+      ) : null}
       {stack && stack.depth === 0 && stack.above > 0 ? (
         <button
           type="button"

@@ -74,6 +74,7 @@
 .sb-muted-label { margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--soft); color: var(--muted); font: 500 11px var(--font-body); }
 .sb-foot .sb-view-toggle { padding: 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; }
 
+.sb-reviews { display: inline-flex; gap: 2px; vertical-align: -2px; }
 .sb-chip { padding: 0 6px; border-radius: 99px; background: var(--ok-bg); color: var(--ok-ink); font-size: 11px; }
 
 /* To do | Done | All, above Sort. */
@@ -95,5 +96,8 @@
 /* A stack: the MRs on a base fold under it; open, they indent by depth with a rail on the left. */
 .sb-stack-toggle { margin: 6px 0 0; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--muted); font: 12px var(--font-mono); cursor: pointer; }
 .sb-stack-toggle:hover, .sb-stack-toggle[aria-expanded="true"] { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.sb-row.is-stacked { position: relative; }
-.sb-row.is-stacked::before { content: ""; position: absolute; top: 0; bottom: 0; left: 20px; border-left: 1px dashed var(--line); }
+.sb-row.is-stacked { --elbow: color-mix(in srgb, var(--muted) 55%, transparent); position: relative; padding-left: calc(25px + var(--stack-depth) * 14px); }
+/* An elbow from the MR below: down from its title's start, then across to this one's. */
+.sb-row.is-stacked::before { content: ""; position: absolute; top: -4px; left: calc(15px + var(--stack-depth) * 14px); width: 8px; height: 22px; border-left: 1.5px dashed var(--elbow); border-bottom: 1.5px dashed var(--elbow); border-bottom-left-radius: 4px; }
+.sb-first { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font: 500 11px var(--font-body); white-space: nowrap; }
+.sb-branch { margin: 2px 0 0; overflow: hidden; color: var(--muted); font: 11px var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }

@@ -136,6 +136,19 @@ test('the header counts what needs you; the footer, the rest', () => {
   expect(within(sidebar).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '#/settings')
 })
 
+test('each row shows its reviewers as GitLab-style marks', () => {
+  show(rowsOf([mr(7, {
+    title: 'Two reviewers',
+    reviewers: [
+      { username: 'joao', name: 'Joao', state: 'UNREVIEWED' },
+      { username: 'john', name: 'John', state: 'APPROVED' },
+    ],
+  })]))
+  const row = rowNamed('Two reviewers')
+  expect(within(row).getByRole('img', { name: 'Joao: to review' })).toHaveClass('is-unreviewed')
+  expect(within(row).getByRole('img', { name: 'John: approved' })).toHaveClass('is-approved')
+})
+
 test('one group per repository; an MR that needs nobody is listed too', () => {
   show()
   expect(screen.getByRole('button', { name: /g\/sdk\s*2 \/ 3/ })).toBeInTheDocument()
@@ -143,10 +156,10 @@ test('one group per repository; an MR that needs nobody is listed too', () => {
   expect(titles()).toEqual(['Retry budget for webhooks', 'Fix flaky test', 'Already approved', 'Docs for the CLI'])
 })
 
-test('a row: its title, then number, author, size and a short time; no labels', () => {
+test('a row: its title, then number, author, size, reviewers and a short time; no labels', () => {
   show()
   const row = rowNamed('Retry budget')
-  expect(row).toHaveTextContent(/!1 · Ana · \+120 −10 · \S+$/)
+  expect(row).toHaveTextContent(/!1 · Ana · \+120 −10 · Joao: to review · \S+$/)
   expect(row.querySelector('time')).toHaveAttribute('dateTime', '2026-10-11T10:00:00Z')
   expect(row.querySelector('time')?.textContent).not.toMatch(/ago/)
   expect(row.querySelector('.q-tag')).toBeNull()
@@ -169,7 +182,7 @@ test('one click opens a row', () => {
   expect(screen.queryByRole('button', { name: 'Open full view' })).toBeNull()
 })
 
-test('a stack folds under its base MR; its toggle shows the rest without opening the base', () => {
+test('a stack folds under its base MR, marked Review first; its toggle shows the rest without opening the base', () => {
   const stacked = [
     mr(11, { title: 'Stack base', sourceBranch: 'base', targetBranch: 'main' }),
     mr(12, { title: 'Stack middle', sourceBranch: 'mid', targetBranch: 'base' }),
@@ -180,6 +193,11 @@ test('a stack folds under its base MR; its toggle shows the rest without opening
   fireEvent.click(screen.getByRole('button', { name: 'Show 2 stacked on !11' }))
   expect(titles()).toEqual(['Stack base', 'Stack middle', 'Stack top'])
   expect(onOpen).not.toHaveBeenCalled()
+  // As the landing page shows it: the base says to review it first, every MR its branches.
+  expect(within(rowNamed('Stack base')).getByText('Review first')).toBeInTheDocument()
+  expect(within(rowNamed('Stack top')).queryByText('Review first')).toBeNull()
+  expect(within(rowNamed('Stack middle')).getByText('mid → base')).toBeInTheDocument()
+  expect(rowNamed('Stack top')).toHaveStyle({ '--stack-depth': '2' })
   fireEvent.click(screen.getByRole('button', { name: 'Hide 2 stacked on !11' }))
   expect(titles()).toEqual(['Stack base'])
 })
