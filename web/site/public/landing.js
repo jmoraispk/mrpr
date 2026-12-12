@@ -15,22 +15,19 @@
   function fill(tab,share){var f=tab.querySelector('.tab-fill');if(f)f.style.width=(share*100)+'%';}
 
   // Autoplay: each feature in turn, a fill growing across its tab, then the
-  // next. It runs only while the features are on screen, so Tabs is the first
-  // one seen; it pauses under the pointer and stops for good on a click.
-  var STEP=3000, at=0, spent=0, last=0, inView=false, hover=false, stopped=false;
-  function stop(){if(stopped)return;stopped=true;tabs.forEach(function(t){fill(t,0);});}
-  tabs.forEach(function(b){b.addEventListener('click',function(){stop();show(b.dataset.tab);});});
+  // next, and after the last one Tabs again. It runs only while the features
+  // are on screen, so Tabs is the first one seen. A click or a key inside the
+  // features holds it for a while; then it goes on from the tab on show.
+  var STEP=3000, IDLE=8000, at=0, spent=0, last=0, inView=false, heldUntil=0;
   var section=document.getElementById('features');
+  function hold(){heldUntil=performance.now()+IDLE;spent=0;tabs.forEach(function(t){fill(t,0);});}
+  tabs.forEach(function(b,i){b.addEventListener('click',function(){at=i;show(b.dataset.tab);});});
+  if(section){section.addEventListener('pointerdown',hold);section.addEventListener('keydown',hold);}
   if(!section||!tabs.length||!window.IntersectionObserver||!window.requestAnimationFrame||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;
-  section.addEventListener('mouseenter',function(){hover=true;});
-  section.addEventListener('mouseleave',function(){hover=false;});
-  section.addEventListener('focusin',function(){hover=true;});
-  section.addEventListener('focusout',function(){hover=false;});
   new IntersectionObserver(function(entries){inView=entries[0].isIntersecting;},{rootMargin:'0px 0px -40% 0px'}).observe(section);
   function frame(now){
-    if(stopped)return;
     var dt=last?now-last:0;last=now;
-    if(inView&&!hover&&!document.hidden){
+    if(inView&&now>=heldUntil&&!document.hidden){
       spent+=Math.min(dt,1000);
       if(spent>=STEP){fill(tabs[at],0);spent=0;at=(at+1)%tabs.length;show(tabs[at].dataset.tab);}
       fill(tabs[at],spent/STEP);
