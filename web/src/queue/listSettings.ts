@@ -4,7 +4,7 @@ import { useStored } from './state'
 export const DEFAULT_LIST_FILTERS: ListFilters = {
   needsMeOnly: false,
   hideDrafts: false,
-  showMerged: true,
+  showMerged: false,
   allMrs: false,
 }
 export const DEFAULT_LIST_ORDER: ListOrder = { sortBy: 'changed', descending: true }

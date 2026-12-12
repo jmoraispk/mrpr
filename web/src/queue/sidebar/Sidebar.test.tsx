@@ -299,7 +299,8 @@ test('Filters opens under the Sort row, one box per line, and stays open', async
   for (const name of ['All MRs', 'Needs me only', 'Hide drafts', 'Show merged']) {
     expect(screen.getByRole('checkbox', { name })).toBeInTheDocument()
   }
-  expect(screen.getByRole('checkbox', { name: 'Show merged' })).toBeChecked()
+  // Merged MRs are hidden until asked for.
+  expect(screen.getByRole('checkbox', { name: 'Show merged' })).not.toBeChecked()
   // Who and what an MR shows lives in its own panel now.
   for (const name of ['Authored by me', "I'm the reviewer", 'Show done', 'Unresolved threads']) {
     expect(screen.queryByRole('checkbox', { name })).toBeNull()
@@ -426,8 +427,12 @@ test('the footer has no + Project', () => {
   expect(screen.queryByRole('button', { name: '+ Project' })).toBeNull()
 })
 
-test('a merged MR says so in its row', async () => {
+test('a merged MR is hidden by default; shown, it says so in its row', async () => {
+  const user = userEvent.setup()
   show(rowsOf([mr(1, { title: 'Shipped it', state: 'merged', mergedAt: '2026-10-11T09:00:00Z' })]))
+  expect(screen.queryByText('Shipped it')).toBeNull()
+  await user.click(filtersButton())
+  await user.click(screen.getByRole('checkbox', { name: 'Show merged' }))
   await screen.findByText('Shipped it')
   expect(within(rowNamed('Shipped it')).getByText('Merged')).toHaveClass('sb-chip')
 })

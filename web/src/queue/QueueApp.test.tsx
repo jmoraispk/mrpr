@@ -9,6 +9,7 @@ import type { InboxItem } from '../inbox/types'
 import { installPlatform } from '../platform/platform'
 import { createFakePlatform } from '../test/fakePlatform'
 import { liveBox, richEditor, typeRich } from '../test/richReply'
+import { DEFAULT_LIST_FILTERS } from './listSettings'
 import { QueueApp } from './QueueApp'
 
 // Every row action goes through the runtime transport. The overview follows
@@ -863,6 +864,7 @@ test('a on your own MR does nothing', async () => {
 
 test('a on a merged MR does nothing', async () => {
   hosts[0].mrs[0] = { ...hosts[0].mrs[0], state: 'merged', mergedAt: '2026-10-11T09:00:00Z' }
+  await fake.store.set({ listFilters: { ...DEFAULT_LIST_FILTERS, showMerged: true } })
   renderApp()
   await screen.findAllByRole('article')
   expect(selectedText()).toContain('Retry budget')
