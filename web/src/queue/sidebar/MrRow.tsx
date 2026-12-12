@@ -2,10 +2,11 @@ import { useEffect, useRef } from 'react'
 
 import { shortTime } from '../../hub/relativeTime'
 import type { QueueRow } from '../model'
+import { ReviewMark } from '../ReviewMark'
 
 const ACTION_LABEL = { done: 'Mark done', undone: 'Move back to To do', unsnooze: 'Unsnooze' } as const
 
-/** One MR: title, then number, author, size and when it last changed. A click opens it. */
+/** One MR: title, then number, author, size, its reviewers' marks and when it last changed. A click opens it. */
 export function MrRow({
   row,
   selected,
@@ -90,6 +91,16 @@ export function MrRow({
             {' · '}
             <span className="q-plus">+{row.mr.additions}</span>{' '}
             <span className="q-minus">−{row.mr.deletions}</span>
+          </>
+        ) : null}
+        {row.mr?.reviewers.length ? (
+          <>
+            {' · '}
+            <span className="sb-reviews">
+              {row.mr.reviewers.map((reviewer) => (
+                <ReviewMark key={reviewer.username} state={reviewer.state} who={reviewer.name} size={13} />
+              ))}
+            </span>
           </>
         ) : null}
         {' · '}
