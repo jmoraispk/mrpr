@@ -2053,8 +2053,8 @@ button.primary-action {
 }
 
 /*
- * The sign-in page continues the landing page: same paper, ink and margin
- * line, whatever the visitor's colour scheme, since it is the step between
+ * The sign-in page continues the landing page: same paper and ink,
+ * whatever the visitor's colour scheme, since it is the step between
  * the two.
  */
 .signin {
@@ -2070,17 +2070,6 @@ button.primary-action {
   background: #f4f4f0;
   color: #12161f;
   font-family: 'Geist', 'Helvetica Neue', Helvetica, system-ui, sans-serif;
-}
-
-.signin::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: clamp(10px, 3vw, 48px);
-  width: 2px;
-  background: #c2410c;
-  opacity: 0.5;
-  content: '';
 }
 
 .signin-card {
