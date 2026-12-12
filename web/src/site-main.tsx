@@ -18,7 +18,7 @@ import { loadCustomHosts, adoptSite } from './site/servers'
 import { finishSignInIfReturning } from './site/returning'
 import { SiteApp } from './site/SiteApp'
 import { FetchBar } from './site/FetchBar'
-import { requestStats } from './gitlab/requestMeter'
+import { requestLog, requestStats } from './gitlab/requestMeter'
 
 const config = siteConfig()
 const store = createLocalStore()
@@ -34,8 +34,19 @@ const queryClient = new QueryClient({
   },
 })
 
-// For measuring from the console: mrprRequests() or mrprRequests(1) for the last minute.
-Object.assign(window, { mrprRequests: (minutes?: number) => requestStats(minutes) })
+// For measuring from the console: mrprRequests() or mrprRequests(1) for the last minute;
+// mrprLog() copies every request of the last ten minutes, one per line, to paste in a report.
+Object.assign(window, {
+  mrprRequests: (minutes?: number) => requestStats(minutes),
+  mrprLog: () => {
+    const log = requestLog()
+    void navigator.clipboard?.writeText(log).then(
+      () => console.info('mrpr: request log copied to the clipboard'),
+      () => console.info('mrpr: could not copy; select the text below instead'),
+    )
+    return log
+  },
+})
 
 
 async function start(): Promise<void> {

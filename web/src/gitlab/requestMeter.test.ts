@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 
-import { labelFor, requestStats, requestsInFlight, resetRequestMeter, startRequest, subscribeInFlight } from './requestMeter'
+import { labelFor, requestLog, requestStats, requestsInFlight, resetRequestMeter, startRequest, subscribeInFlight } from './requestMeter'
 
 beforeEach(resetRequestMeter)
 
@@ -46,4 +46,23 @@ test('stats count the window: per minute, throttled, failed, by label', () => {
     ['GET /x', 1],
   ])
   expect(requestStats(1, Date.now() + 2 * 60_000).total).toBe(0)
+})
+
+test('the log lists each request, oldest first, without project paths', () => {
+  resetRequestMeter()
+  const first = startRequest(labelFor('GET', 'https://gitlab.example.com/api/v4/projects/g%2Fp/merge_requests/3/diffs'))
+  first(200)
+  const second = startRequest('graphql Facts')
+  second(429, true)
+  startRequest('graphql MergedFacts')
+  const log = requestLog()
+  expect(log).toMatch(/2 requests, .* 1 throttled/)
+  const lines = log.split('\n')
+  expect(lines.findIndex((line) => line.endsWith('GET /projects/:id/merge_requests/:iid/diffs'))).toBeLessThan(
+    lines.findIndex((line) => line.endsWith('graphql Facts')),
+  )
+  expect(log).toMatch(/429 .* retried {2}graphql Facts/)
+  expect(log).toContain('running  graphql MergedFacts')
+  expect(log).not.toContain('g%2Fp')
+  resetRequestMeter()
 })

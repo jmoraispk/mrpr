@@ -43,12 +43,42 @@ export interface FetchProgress {
   reading: string[]
 }
 
-const KEEP_MS = 10 * 60_000
+/** The log keeps this long, and at most KEEP_COUNT requests. */
+const KEEP_MS = 60 * 60_000
+const KEEP_COUNT = 5_000
+/** Set to `off` when the user turned the log off in Settings; on otherwise. */
+export const REQUEST_LOG_KEY = 'mrpr:requestLog'
+
+const readLogging = () => {
+  try {
+    return globalThis.localStorage?.getItem(REQUEST_LOG_KEY) !== 'off'
+  } catch {
+    return true
+  }
+}
+let logging = readLogging()
+
+/** Whether requests are kept for the log (counting for the bar goes on either way). */
+export const requestLogging = () => logging
+
+/** Turn the log on or off; off also forgets what it held. */
+export function setRequestLogging(on: boolean): void {
+  logging = on
+  try {
+    if (on) globalThis.localStorage?.removeItem(REQUEST_LOG_KEY)
+    else globalThis.localStorage?.setItem(REQUEST_LOG_KEY, 'off')
+  } catch {
+    // Storage refused (private mode): the choice lasts for this page.
+  }
+  if (!on) records = []
+}
+
 let records: RequestRecord[] = []
 let inFlight = 0
 let started = 0
 let done = 0
 const running = new Map<number, string>()
+const runningLabels = new Map<number, string>()
 let nextId = 0
 const listeners = new Set<(inFlight: number) => void>()
 const progressListeners = new Set<(progress: FetchProgress) => void>()
@@ -114,6 +144,7 @@ export function startRequest(label: string): (status: number, retried?: boolean)
   started += 1
   const id = nextId++
   running.set(id, readingOf(label))
+  runningLabels.set(id, label)
   notify()
   let finished = false
   return (status, retried = false) => {
@@ -122,9 +153,12 @@ export function startRequest(label: string): (status: number, retried?: boolean)
     inFlight -= 1
     done += 1
     running.delete(id)
+    runningLabels.delete(id)
     const now = Date.now()
-    records = records.filter((record) => now - record.at < KEEP_MS)
-    records.push({ at, label, status, ms: now - at, retried })
+    if (logging) {
+      records = records.filter((record) => now - record.at < KEEP_MS).slice(-(KEEP_COUNT - 1))
+      records.push({ at, label, status, ms: now - at, retried })
+    }
     notify()
   }
 }
@@ -145,7 +179,7 @@ const median = (values: number[]) => {
   return sorted[Math.floor(sorted.length / 2)]
 }
 
-/** What the last `minutes` (at most ten) of requests looked like. */
+/** What the last `minutes` (at most sixty) of requests looked like. */
 export function requestStats(minutes = 10, now = Date.now()): RequestStats {
   const windowMinutes = Math.min(Math.max(minutes, 1), KEEP_MS / 60_000)
   const recent = records.filter((record) => now - record.at < windowMinutes * 60_000)
@@ -165,6 +199,38 @@ export function requestStats(minutes = 10, now = Date.now()): RequestStats {
   }
 }
 
+/**
+ * The last hour of requests as plain lines, oldest first, to paste into
+ * a bug report: time, label, status, duration, whether a 429 was waited out.
+ * Labels hold no project paths or ids, so nothing private goes with it.
+ */
+export function requestLog(now = Date.now()): string {
+  const stats = requestStats(KEEP_MS / 60_000, now)
+  const head = [
+    `mrpr request log, ${new Date(now).toISOString()}${logging ? '' : ' (logging is off in Settings)'}`,
+    `last ${stats.windowMinutes} min: ${stats.total} requests, ${stats.perMinute}/min, ${stats.throttled} throttled, ${stats.failed} failed, median ${stats.medianMs} ms, ${stats.inFlight} running`,
+    '',
+  ]
+  const lines = records
+    .filter((record) => now - record.at < KEEP_MS)
+    .sort((a, b) => a.at - b.at)
+    .map((record) =>
+      [
+        new Date(record.at).toISOString().slice(11, 23),
+        String(record.status).padStart(3),
+        `${record.ms}ms`.padStart(8),
+        record.retried ? 'retried' : '       ',
+        record.label,
+      ].join('  '),
+    )
+  const running = [...new Set(runningLabels.values())].map((label) => `running  ${label}`)
+  return [...head, ...lines, ...running].join('\n')
+}
+
+/** `mrpr-log-2026-12-11T14-05.txt` */
+export const logFileName = (now = new Date()) =>
+  `mrpr-log-${now.toISOString().slice(0, 16).replace(':', '-')}.txt`
+
 /** Tests start from nothing. */
 export function resetRequestMeter(): void {
   records = []
@@ -172,5 +238,6 @@ export function resetRequestMeter(): void {
   started = 0
   done = 0
   running.clear()
+  runningLabels.clear()
   notify()
 }
