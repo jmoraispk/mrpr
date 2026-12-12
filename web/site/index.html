@@ -35,6 +35,63 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
 .page[data-theme="dark"] .i-moon{display:none}
 </style>
 <style>html{scroll-behavior:smooth}body{margin:0}</style>
+<style>
+.tab-fill{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent)}
+.kb-line{display:block;height:9px;padding:2px 6px}.kb-line i{display:block;height:5px;border-radius:3px;background:var(--line-2)}
+.kb-line.is-add{background:color-mix(in srgb,#2DA160 14%,transparent)}.kb-line.is-add i{background:color-mix(in srgb,#2DA160 45%,var(--line-2))}
+.kb-line.is-del{background:color-mix(in srgb,#D9461A 12%,transparent)}.kb-line.is-del i{background:color-mix(in srgb,#D9461A 40%,var(--line-2))}
+.kb-gl{position:relative;height:262px;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface);font-size:11px;color:var(--ink-2)}
+.kb-gl-tabs{display:flex;gap:3px;height:24px;padding:4px 6px 0;background:var(--surface-2);border-bottom:1px solid var(--line-2);box-sizing:border-box}
+.kb-gl-tabs span{flex:1 1 0;min-width:0;padding:2px 6px;border-radius:5px 5px 0 0;font-family:'Geist Mono',monospace;font-size:10px;color:var(--muted);overflow:hidden}
+.kb-gl-tabs .is-on{background:var(--surface);color:var(--ink)}
+.kb-gl-head{display:flex;justify-content:space-between;align-items:center;height:32px;padding:0 10px}
+.kb-gl-title{font-weight:600;color:var(--ink);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb-gl-approve{flex:none;padding:3px 10px;border-radius:5px;background:#2DA160;color:#fff;font-weight:600;animation:kb-gl-approve 10s infinite}
+.kb-gl-sub{display:flex;gap:0;height:22px;padding:0 10px;border-bottom:1px solid var(--line-2)}
+.kb-gl-sub span{flex:0 0 21%;padding-top:3px}
+.kb-gl-changes{border-bottom:2px solid transparent;animation:kb-gl-changes 10s steps(1,end) infinite}
+.kb-gl-body{display:flex;height:calc(100% - 79px)}
+.kb-gl-tree{position:relative;flex:0 0 31%;display:flex;flex-direction:column;padding:6px 0;border-right:1px solid var(--line-2);font-family:'Geist Mono',monospace;font-size:9.5px}
+.kb-gl-tree span{position:relative;height:18px;line-height:18px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb-gl-tree .kb-gl-cur{position:absolute;left:0;right:0;top:6px;padding:0;background:var(--hl);border-left:2px solid var(--accent);opacity:0;animation:kb-gl-cur 10s steps(1,end) infinite}
+.kb-gl-diff{position:relative;flex:1 1 auto;min-width:0;overflow:hidden;padding-top:4px}
+.kb-gl-overview{position:absolute;inset:4px 0 auto 0;animation:kb-gl-overview 10s steps(1,end) infinite}
+.kb-gl-scroll{opacity:0;animation:kb-gl-scroll 10s ease-in-out infinite}
+.kb-cursor{position:absolute;left:6%;top:14px;animation:kb-cursor 10s ease-in-out infinite}
+.kb-ripple{position:absolute;left:-7px;top:-7px;width:16px;height:16px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:kb-ripple 10s infinite}
+@keyframes kb-cursor{0%{left:6%;top:14px}5%,10%{left:40%;top:14px}15%,20%{left:72%;top:67px}25%,30%{left:10%;top:94px}34%,46%{left:66%;top:170px}50%,55%{left:10%;top:130px}59%,70%{left:66%;top:190px}76%,82%{left:90%;top:41px}90%,100%{left:6%;top:14px}}
+@keyframes kb-ripple{0%,8%{opacity:0;transform:scale(.4)}9%{opacity:1}12%{opacity:0;transform:scale(1.8)}18%{opacity:0;transform:scale(.4)}19%{opacity:1}22%{opacity:0;transform:scale(1.8)}28%{opacity:0;transform:scale(.4)}29%{opacity:1}32%{opacity:0;transform:scale(1.8)}53%{opacity:0;transform:scale(.4)}54%{opacity:1}57%{opacity:0;transform:scale(1.8)}80%{opacity:0;transform:scale(.4)}81%{opacity:1}84%,100%{opacity:0;transform:scale(1.8)}}
+@keyframes kb-gl-changes{0%{color:inherit;border-color:transparent}19%{color:var(--ink);border-color:var(--accent)}96%{color:inherit;border-color:transparent}}
+@keyframes kb-gl-overview{0%{opacity:1}19%,96%{opacity:0}100%{opacity:1}}
+@keyframes kb-gl-cur{0%{opacity:0;transform:translateY(0)}29%{opacity:1;transform:translateY(0)}54%{opacity:1;transform:translateY(36px)}96%{opacity:0}}
+@keyframes kb-gl-scroll{0%,18%{opacity:0;transform:translateY(0)}19%,35%{opacity:1;transform:translateY(0)}45%{opacity:1;transform:translateY(-110px)}54%{opacity:1;transform:translateY(-150px)}60%{transform:translateY(-150px)}69%{transform:translateY(-260px)}95%{opacity:1;transform:translateY(-260px)}96%,100%{opacity:0;transform:translateY(0)}}
+@keyframes kb-gl-approve{0%,80%{box-shadow:none}81%,86%{box-shadow:0 0 0 3px color-mix(in srgb,#2DA160 35%,transparent)}88%,100%{box-shadow:none}}
+.kb-pr{display:flex;flex-direction:column;height:100%}
+.kb-pr-split{display:flex;height:200px;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
+.kb-pr-list{position:relative;flex:0 0 38%;display:flex;flex-direction:column;gap:3px;padding:6px;border-right:1px solid var(--line-2);background:var(--surface-2)}
+.kb-row{position:relative;display:flex;flex-direction:column;justify-content:center;height:34px;padding:0 8px;font-size:11.5px;color:var(--ink)}
+.kb-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kb-row span+span{font-family:'Geist Mono',monospace;font-size:10px;color:var(--muted)}
+.kb-sel{position:absolute;left:6px;right:6px;top:6px;height:34px;border-radius:6px;background:var(--hl);border:1px solid var(--line-2);box-sizing:border-box;animation:kb-sel 8s steps(1,end) infinite}
+.kb-pr-mr{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px 10px;animation:kb-pr-mr 8s steps(1,end) infinite}
+.kb-approved{flex:none;padding:1px 7px;border-radius:99px;background:#2DA160;color:#fff;font-size:10px;font-weight:600;opacity:0;animation:kb-approved 8s steps(1,end) infinite}
+.kb-since{align-self:flex-start;padding:1px 7px;border-radius:99px;background:var(--warm-bg,var(--soft));color:var(--accent-ink);font-size:10px;font-weight:600;opacity:0;animation:kb-since 8s steps(1,end) infinite}
+.kb-files{position:relative;display:flex;gap:4px;font-family:'Geist Mono',monospace;font-size:9.5px}
+.kb-files span{position:relative;flex:0 0 auto;width:88px;padding:2px 6px;box-sizing:border-box;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb-files .kb-fsel{position:absolute;left:0;top:0;bottom:0;padding:0;border-radius:5px;border:1px solid var(--accent);animation:kb-fsel 8s steps(1,end) infinite}
+.kb-pr-diff{position:relative;flex:1 1 auto;border:1px solid var(--line-2);border-radius:6px;overflow:hidden;padding-top:3px}
+.kb-d2{position:absolute;inset:3px 0 0;opacity:0;animation:kb-d2 8s steps(1,end) infinite}.kb-d1{animation:kb-d1 8s steps(1,end) infinite}
+.kb-key{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;font-family:'Geist Mono',monospace;font-size:14px;color:var(--ink);animation:kb-key 8s infinite}
+.kb-key-1{animation-delay:-7s}.kb-key-2{animation-delay:-5.6s}.kb-key-3{animation-delay:-4.2s}.kb-key-4{animation-delay:-2.8s}.kb-key-5{animation-delay:-1.4s}
+@keyframes kb-key{0%,4%{background:var(--accent);color:#fff;border-color:var(--accent);transform:translateY(1px)}6%,100%{background:transparent;color:var(--ink);border-color:var(--line);transform:none}}
+@keyframes kb-sel{0%{transform:translateY(0)}83%{transform:translateY(37px)}}
+@keyframes kb-pr-mr{0%{opacity:.3}13%{opacity:1}83%{opacity:.3}}
+@keyframes kb-since{0%{opacity:0}31%{opacity:1}83%{opacity:0}}
+@keyframes kb-fsel{0%{transform:translateX(0)}48%{transform:translateX(92px)}83%{transform:translateX(0)}}
+@keyframes kb-d1{0%{opacity:1}48%{opacity:0}83%{opacity:1}}
+@keyframes kb-d2{0%{opacity:0}48%{opacity:1}83%{opacity:0}}
+@keyframes kb-approved{0%{opacity:0}66%{opacity:1}83%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.kb-gl *,.kb-pr *{animation:none !important}.kb-gl-scroll{opacity:1}.kb-gl-overview{opacity:0}.kb-pr-mr{opacity:1}}
+</style>
 </head>
 <body>
 
@@ -65,7 +122,7 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
     <div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
       <p style="margin: 0; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2)">A tool for humans in the age of AI</p>
       <h1 style="margin: 0; font-family: 'Bricolage Grotesque', 'Helvetica Neue', sans-serif; font-weight: 800; font-size: clamp(44px, 6.2vw, 84px); line-height: 0.98; letter-spacing: -0.035em">Coding got faster.<br>Reviewing <span style="color: var(--accent-ink)">didn't.</span></h1>
-      <p style="margin: 0; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; color: var(--ink-2); max-width: 34em">Mr. PR is the pull &amp; merge requests inbox built for productivity.</p>
+      <p style="margin: 0; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; color: var(--ink-2); max-width: 34em">The developers' inbox, built for productivity.</p>
       <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
         <a href="app/" style="background: var(--accent); color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 17px; padding: 15px 24px; border-radius: 10px; min-height: 52px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 10px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"></path></svg>
@@ -157,12 +214,6 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
           </div>
         </div>
       </div>
-      <!-- margin notes -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; font-size: 14px; color: var(--ink-2); line-height: 1.45">
-        <div style="display: flex; gap: 10px"><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--accent-ink); font-weight: 500">①</span><span>Ranked by who's waiting on you, not by what was updated last.</span></div>
-        <div style="display: flex; gap: 10px"><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--accent-ink); font-weight: 500">②</span><span>Back for round two? See only the commits you haven't seen.</span></div>
-        <div style="display: flex; gap: 10px"><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--accent-ink); font-weight: 500">③</span><span>Risky paths and big diffs are flagged before you open them.</span></div>
-      </div>
     </div>
   </section>
 
@@ -171,14 +222,14 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
     <div style="max-width: 1200px; display: flex; flex-direction: column; gap: 32px">
       <div style="display: flex; flex-direction: column; gap: 14px">
         <p style="margin: 0; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink)">Features</p>
-        <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Helvetica Neue', sans-serif; font-weight: 700; font-size: clamp(30px, 3.7vw, 48px); line-height: 1.05; letter-spacing: -0.03em">Built around the scarcest thing: reviewer attention.</h2>
+        <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Helvetica Neue', sans-serif; font-weight: 700; font-size: clamp(30px, 3.7vw, 48px); line-height: 1.05; letter-spacing: -0.03em">Built around <span style="color: var(--accent-ink)">reviewer attention.</span></h2>
       </div>
       <div role="group" aria-label="Features" style="display: flex; flex-wrap: wrap; gap: 8px">
-        <button type="button" data-tab="f2" aria-pressed="true" style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Tabs</button><button type="button" data-tab="f11" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Stacks</button><button type="button" data-tab="f1" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Priorities</button><button type="button" data-tab="f4" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Round two</button><button type="button" data-tab="f5" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Nudges</button><button type="button" data-tab="f6" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Approvals</button><button type="button" data-tab="f7" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Accounts</button><button type="button" data-tab="f10" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Giant MRs<span style="font-size: 11px; font-weight: 600; opacity: 0.75; color: var(--accent-ink)">Soon</span></button>
+        <button type="button" data-tab="f2" aria-pressed="true" style="position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Tabs<span class="tab-fill" aria-hidden="true"></span></button><button type="button" data-tab="f11" aria-pressed="false" style="position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Stacks<span class="tab-fill" aria-hidden="true"></span></button><button type="button" data-tab="f4" aria-pressed="false" style="position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Round two<span class="tab-fill" aria-hidden="true"></span></button><button type="button" data-tab="f12" aria-pressed="false" style="position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Keyboard<span class="tab-fill" aria-hidden="true"></span></button><button type="button" data-tab="f10" aria-pressed="false" style="position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Giant MRs<span class="tab-fill" aria-hidden="true"></span></button><button type="button" data-tab="f5" aria-pressed="false" style="position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Nudges<span class="tab-fill" aria-hidden="true"></span></button><button type="button" data-tab="f7" aria-pressed="false" style="position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Accounts<span style="font-size: 11px; font-weight: 600; opacity: 0.75; color: var(--accent-ink)">Soon</span><span class="tab-fill" aria-hidden="true"></span></button>
       </div>
       <div style="min-height: 500px">
       <div data-pane="f2" style="display: flex; flex-direction: column; gap: 20px">
-        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Ten merge requests, ten tabs, not one title you can read. Mr. PR puts them all down the left and the review on the right.</p>
+        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Ten MRs, ten tabs, unreadable titles. Mr. PR puts them all down the left and the review on the right.</p>
         <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
 
           <!-- before: ten tabs, none of them legible -->
@@ -261,7 +312,7 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
         </div>
       </div>
       <div data-pane="f11" style="display: none; flex-direction: column; gap: 20px">
-        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Stacked MRs arrive as a jumble, and reviewing the middle of a stack is wasted work. Mr. PR folds each stack under the MR to review first.</p>
+        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Mr. PR folds stacked MRs under the MR to review first.</p>
         <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
 
           <!-- before: a stack of four, listed in no particular order -->
@@ -300,54 +351,6 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
             </div>
             <div style="margin-top: auto; padding: 13px 18px; border-top: 1px solid var(--line-2); font-size: 14px; color: var(--muted); background: var(--surface-2)">The base on top, each MR stacked on it indented beneath. Review from the top down; the rest stays folded until you want it.</div>
           </div>
-
-        </div>
-      </div>
-      <div data-pane="f1" style="display: none; flex-direction: column; gap: 20px">
-        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">GitLab emails you about everything. Mr. PR shows you the three that matter, and folds the rest away.</p>
-        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
-        <!-- before -->
-        <div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line-2); background: var(--surface-2)">
-            <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">Before</span><span style="font-weight: 600">GitLab notifications</span></div>
-            <span style="padding: 3px 10px; border-radius: 99px; background: var(--line-2); color: var(--ink-2); font-size: 13px; font-weight: 600">147 unread</span>
-          </div>
-          <div style="position: relative; display: flex; flex-direction: column; font-size: 13.5px; color: var(--ink-2)">
-            <div style="display: flex; gap: 12px; padding: 9px 18px; border-bottom: 1px solid var(--line-3)"><span style="flex: 0 0 96px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">gitlab-ci</span><span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Pipeline #88213 failed for main</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted)">9:02</span></div>
-            <div style="display: flex; gap: 12px; padding: 9px 18px; border-bottom: 1px solid var(--line-3)"><span style="flex: 0 0 96px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">renovate</span><span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Update dependency eslint to v9.2.1</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted)">9:01</span></div>
-            <div style="display: flex; gap: 12px; padding: 9px 18px; border-bottom: 1px solid var(--line-3)"><span style="flex: 0 0 96px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">gitlab-ci</span><span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Pipeline #88212 passed for !77</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted)">8:57</span></div>
-            <div style="display: flex; gap: 12px; padding: 9px 18px; border-bottom: 1px solid var(--line-3); color: var(--ink)"><span style="flex: 0 0 96px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Sam Ortiz</span><span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Review requested: !482 Retry budget for outbound webhooks</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted)">8:55</span></div>
-            <div style="display: flex; gap: 12px; padding: 9px 18px; border-bottom: 1px solid var(--line-3)"><span style="flex: 0 0 96px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">gitlab-ci</span><span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Pipeline #88209 failed for !215</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted)">8:50</span></div>
-            <div style="display: flex; gap: 12px; padding: 9px 18px; border-bottom: 1px solid var(--line-3)"><span style="flex: 0 0 96px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">gitlab</span><span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Milestone changed to 26.4 on !640</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted)">8:49</span></div>
-            <div style="display: flex; gap: 12px; padding: 9px 18px; border-bottom: 1px solid var(--line-3); color: var(--ink)"><span style="flex: 0 0 96px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Priya Nair</span><span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Re: !215 Pagination for audit log endpoint</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted)">8:47</span></div>
-            <div style="display: flex; gap: 12px; padding: 9px 18px; border-bottom: 1px solid var(--line-3)"><span style="flex: 0 0 96px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">gitlab</span><span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Approval rule updated on !512</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted)">8:41</span></div>
-            <div style="display: flex; gap: 12px; padding: 9px 18px; color: var(--ink)"><span style="flex: 0 0 96px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Lee Chen</span><span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Review requested: !512 Null check in invoice export</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted)">8:40</span></div>
-            <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 72px; background: linear-gradient(to bottom, transparent, var(--surface) 92%)"></div>
-          </div>
-          <div style="margin-top: auto; padding: 14px 18px; border-top: 1px solid var(--line-2); font-size: 14px; color: var(--muted)">+ 138 more. Can you spot the three that matter?</div>
-        </div>
-
-        <!-- after -->
-        <div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 16px; overflow: hidden; box-shadow: 0 24px 48px -28px rgba(18,22,31,0.35)">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line-2); background: var(--surface-2)">
-            <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink)">After</span><span style="font-weight: 600">Mr. PR</span></div>
-            <span style="padding: 3px 10px; border-radius: 99px; background: var(--accent); color: #FFFFFF; font-size: 13px; font-weight: 600">5 MRs</span>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 18px; padding: 18px; font-size: 14px">
-            <div style="display: flex; flex-direction: column; gap: 6px">
-              <div style="display: flex; justify-content: space-between; font-size: 12px; font-family: 'Geist Mono', monospace; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)"><span>Needs you</span><span>3</span></div>
-              <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--hl)"><span style="min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Retry budget for outbound webhooks</span><span style="flex: 0 0 auto; padding: 2px 8px; border-radius: 99px; background: var(--ink); color: var(--paper); font-size: 12px; font-weight: 500">Blocking 2 people</span></div>
-              <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 8px"><span style="min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Null check in invoice export</span><span style="flex: 0 0 auto; padding: 2px 8px; border-radius: 99px; background: var(--ok-bg); color: var(--ok-ink); font-size: 12px; font-weight: 500">Quick win</span></div>
-              <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 8px"><span style="min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Pagination for audit log endpoint</span><span style="flex: 0 0 auto; padding: 2px 8px; border-radius: 99px; background: var(--warm-bg); color: var(--warm-ink); font-size: 12px; font-weight: 500">4 new commits</span></div>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 6px">
-              <div style="display: flex; justify-content: space-between; font-size: 12px; font-family: 'Geist Mono', monospace; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)"><span>Waiting on others</span><span>2</span></div>
-              <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 8px 8px 12px; border: 1px solid var(--line-2); border-radius: 8px"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Port billing service to the new SDK</span><span style="font-size: 12px; color: var(--muted)">Waiting on John for 2 days</span></div><span style="flex: 0 0 auto; padding: 6px 12px; border-radius: 7px; border: 1.5px solid var(--accent-ink); color: var(--accent-ink); font-size: 13px; font-weight: 600">Nudge</span></div>
-              <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 8px"><span style="min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Fix flaky timezone test</span><span style="flex: 0 0 auto; font-size: 12px; color: var(--muted)">Waiting on Priya</span></div>
-                          </div>
-          </div>
-          <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--line-2); font-size: 14px; color: var(--muted); background: var(--surface-2)"><span>142 bot, pipeline and label updates, folded away</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></div>
-        </div>
 
         </div>
       </div>
@@ -415,28 +418,8 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
 
         </div>
       </div>
-      <div data-pane="f6" style="display: none; flex-direction: column; gap: 20px">
-        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Approving a two-line fix shouldn’t take five steps and a new tab.</p>
-        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
-<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line-2); background: var(--surface-2)">
-              <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">Before</span><span style="font-weight: 600">Approving a 2-line fix</span></div>
-              <span style="padding: 3px 10px; border-radius: 99px; background: var(--line-2); color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap">5 steps</span>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; font-size: 14px"><div style="display: flex; gap: 12px; align-items: center; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface)"><span style="flex: 0 0 22px; height: 22px; border-radius: 11px; border: 1px solid var(--line-4); font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: center">1</span><span style="color: var(--ink-2)">Open the MR in a new tab</span></div><div style="display: flex; gap: 12px; align-items: center; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface)"><span style="flex: 0 0 22px; height: 22px; border-radius: 11px; border: 1px solid var(--line-4); font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: center">2</span><span style="color: var(--ink-2)">Wait for the diff to load</span></div><div style="display: flex; gap: 12px; align-items: center; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface)"><span style="flex: 0 0 22px; height: 22px; border-radius: 11px; border: 1px solid var(--line-4); font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: center">3</span><span style="color: var(--ink-2)">Scroll to find the approve button</span></div><div style="display: flex; gap: 12px; align-items: center; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface)"><span style="flex: 0 0 22px; height: 22px; border-radius: 11px; border: 1px solid var(--line-4); font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: center">4</span><span style="color: var(--ink-2)">Click Approve</span></div><div style="display: flex; gap: 12px; align-items: center; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface)"><span style="flex: 0 0 22px; height: 22px; border-radius: 11px; border: 1px solid var(--line-4); font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: center">5</span><span style="color: var(--ink-2)">Close the tab and find your place again</span></div></div>
-            
-          </div><div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--ink); box-shadow: 0 24px 48px -28px rgba(18,22,31,0.35); border-radius: 16px; overflow: hidden">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line-2); background: var(--surface-2)">
-              <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink)">After</span><span style="font-weight: 600">Mr. PR</span></div>
-              <span style="padding: 3px 10px; border-radius: 99px; background: var(--accent); color: #FFFFFF; font-size: 13px; font-weight: 600; white-space: nowrap">1 key</span>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; font-size: 14px"><div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Null check in invoice export</span><span style="font-size: 12px; color: var(--muted)">billing/export !512</span></div><span style="flex: 0 0 auto; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px"><span style="color: var(--plus)">+4</span> <span style="color: var(--minus)">−1</span></span></div><div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0"><span style="flex: 0 0 auto; padding: 8px 14px; border-radius: 8px; background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 600">Approve</span><span style="flex: 0 0 auto; padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--ink); color: var(--ink); font-size: 13px; font-weight: 600">Reply</span><span style="flex: 0 0 auto; padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--ink); color: var(--ink); font-size: 13px; font-weight: 600">Request changes</span></div><div style="display: flex; align-items: center; gap: 10px; color: var(--ink-2)"><span style="font-family: 'Geist Mono', ui-monospace, monospace; padding: 3px 9px; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 6px; color: var(--ink); background: var(--surface)">a</span>Approved. The next MR is already open.</div></div>
-            
-          </div>
-        </div>
-      </div>
       <div data-pane="f7" style="display: none; flex-direction: column; gap: 20px">
-        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Personal GitLab, work GitLab, your GitHub. One queue, with every repository under the account it came from.</p>
+        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Personal GitLab, work GitLab, your GitHub. One queue, with every MR listed under the account it came from.</p>
         <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
 
           <!-- before: one window, one login, one inbox, three times over -->
@@ -471,37 +454,74 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
               <span style="padding: 3px 10px; border-radius: 99px; background: var(--accent); color: #FFFFFF; font-size: 13px; font-weight: 600; white-space: nowrap">1 queue</span>
             </div>
             <div style="flex: 1 1 auto; padding: 18px; display: flex; flex-direction: column; gap: 14px">
-              <div role="img" aria-label="Every account listed down the left, their repositories and merge requests on the right" style="flex: 1 1 auto; display: flex; flex-direction: column; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; background: var(--surface-2)">
-                <div class="queue-split" style="flex: 1 1 auto; display: flex; background: var(--surface)">
-                  <div style="flex: 0 0 43%; max-width: 212px; min-width: 0; border-right: 1px solid var(--line-2); background: var(--surface-2); padding: 11px 8px; display: flex; flex-direction: column; gap: 3px">
-                    <div style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0 6px 6px">Accounts</div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 6px; background: var(--hl); border: 1px solid var(--line-2); font-size: 12px; color: var(--ink)"><span style="min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">gitlab.acme.dev</span><span style="flex: 0 0 auto; color: var(--muted)">9</span></div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 6px; font-size: 12px; color: var(--ink-2)"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">gitlab.com</span><span style="flex: 0 0 auto; color: var(--muted)">3</span></div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 6px; font-size: 12px; color: var(--ink-2)"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">github.com</span><span style="flex: 0 0 auto; color: var(--muted)">2</span></div>
-                    <div style="margin-top: 8px; padding: 7px 8px; border-radius: 6px; border: 1px dashed var(--line-4); font-size: 11.5px; color: var(--muted); text-align: center">+ Add an account</div>
-                  </div>
-                  <div style="flex: 1 1 auto; min-width: 0; padding: 11px 12px 13px; display: flex; flex-direction: column; gap: 10px; font-size: 12px">
-                    <div style="display: flex; flex-direction: column; gap: 4px">
-                      <div style="display: flex; justify-content: space-between; gap: 8px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted)"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">acme/payments-api</span><span style="flex: 0 0 auto">acme.dev</span></div>
-                      <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 9px; border-radius: 6px; background: var(--hl); border: 1px solid var(--line-2)"><span style="min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Retry budget for outbound webhooks</span><span style="flex: 0 0 auto; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #FFFFFF; font-size: 10.5px; font-weight: 500">Your turn</span></div>
-                      <div style="padding: 6px 9px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Pagination for the audit log endpoint</div>
-                    </div>
-                    <div style="display: flex; flex-direction: column; gap: 4px">
-                      <div style="display: flex; justify-content: space-between; gap: 8px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted)"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">acme/billing</span><span style="flex: 0 0 auto">acme.dev</span></div>
-                      <div style="padding: 6px 9px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Null check in invoice export</div>
-                    </div>
-                    <div style="display: flex; flex-direction: column; gap: 4px">
-                      <div style="display: flex; justify-content: space-between; gap: 8px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted)"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">you/dotfiles</span><span style="flex: 0 0 auto">github</span></div>
-                      <div style="padding: 6px 9px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Bump the zsh plugin pins</div>
-                    </div>
-                    <div style="margin-top: auto; color: var(--muted); font-size: 11.5px">+ 9 more across 6 repositories</div>
-                  </div>
-                </div>
+              <div role="img" aria-label="One queue with three accounts, each with its own merge requests listed under it" style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--line-2); font-size: 12.5px"><span aria-hidden="true" style="flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--accent)"></span><span style="font-weight: 600; color: var(--ink)">gitlab.acme.dev</span><span style="min-width: 0; flex: 1 1 auto; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">work</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted)">9 MRs</span></div>
+                <div style="padding: 4px 0 0 22px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 10.5px; color: var(--muted)">acme/payments-api</div>
+                <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-left: 22px; padding: 6px 9px; border-radius: 6px; font-size: 12.5px; background: var(--hl); border: 1px solid var(--line-2); color: var(--ink); font-weight: 600"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Retry budget for outbound webhooks</span><span style="flex: 0 0 auto; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #FFFFFF; font-size: 10.5px; font-weight: 500">Your turn</span></div>
+                <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-left: 22px; padding: 6px 9px; border-radius: 6px; font-size: 12.5px; border: 1px solid transparent; color: var(--ink-2)"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Pagination for the audit log endpoint</span></div>
+                <div style="padding: 4px 0 0 22px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 10.5px; color: var(--muted)">acme/billing</div>
+                <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-left: 22px; padding: 6px 9px; border-radius: 6px; font-size: 12.5px; border: 1px solid transparent; color: var(--ink-2)"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Null check in invoice export</span></div>
+                <div style="height: 6px"></div>
+                <div style="display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--line-2); font-size: 12.5px"><span aria-hidden="true" style="flex: 0 0 8px; height: 8px; border-radius: 50%; background: #7C5CFC"></span><span style="font-weight: 600; color: var(--ink)">gitlab.com</span><span style="min-width: 0; flex: 1 1 auto; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">personal</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted)">3 MRs</span></div>
+                <div style="padding: 4px 0 0 22px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 10.5px; color: var(--muted)">you/homelab</div>
+                <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-left: 22px; padding: 6px 9px; border-radius: 6px; font-size: 12.5px; border: 1px solid transparent; color: var(--ink-2)"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Move nightly backups to restic</span></div>
+                <div style="height: 6px"></div>
+                <div style="display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--line-2); font-size: 12.5px"><span aria-hidden="true" style="flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--ink-2)"></span><span style="font-weight: 600; color: var(--ink)">github.com</span><span style="min-width: 0; flex: 1 1 auto; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">open source</span><span style="flex: 0 0 auto; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted)">2 MRs</span></div>
+                <div style="padding: 4px 0 0 22px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 10.5px; color: var(--muted)">you/dotfiles</div>
+                <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-left: 22px; padding: 6px 9px; border-radius: 6px; font-size: 12.5px; border: 1px solid transparent; color: var(--ink-2)"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Bump the zsh plugin pins</span></div>
+                <div style="margin-top: 8px; padding: 7px 8px; border-radius: 6px; border: 1px dashed var(--line-4); font-size: 11.5px; color: var(--muted); text-align: center">+ Add an account</div>
               </div>
             </div>
-            <div style="margin-top: auto; padding: 13px 18px; border-top: 1px solid var(--line-2); font-size: 14px; color: var(--muted); background: var(--surface-2)">Three accounts, one ranking, and the repository always in sight.</div>
+            <div style="margin-top: auto; padding: 13px 18px; border-top: 1px solid var(--line-2); font-size: 14px; color: var(--muted); background: var(--surface-2)">Three accounts, one ranking, and every MR under the account it came from.</div>
           </div>
 
+        </div>
+      </div>
+      <div data-pane="f12" style="display: none; flex-direction: column; gap: 20px">
+        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Reviewing shouldn’t be a mouse workout. Everything in Mr. PR has a key.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
+
+          <div style="flex: 1.2 1 400px; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line-2); background: var(--surface-2)">
+              <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted)">Before</span><span style="font-weight: 600">GitLab, with a mouse</span></div>
+              <span style="padding: 3px 10px; border-radius: 99px; background: var(--line-2); color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap">6 clicks, 2 scrolls</span>
+            </div>
+            <div style="flex: 1 1 auto; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+              <div class="kb-gl" role="img" aria-label="A merge request page on GitLab: a cursor picks a browser tab, opens Changes, clicks a file, scrolls the diff, clicks another file, scrolls, then goes back up to Approve">
+                <div class="kb-gl-tabs"><span>!702</span><span>!715</span><span class="is-on">!733</span><span>!741</span><span>!698</span><span>!690</span></div>
+                <div class="kb-gl-head"><span class="kb-gl-title">Retry jobs from the dashboard</span><span class="kb-gl-approve">Approve</span></div>
+                <div class="kb-gl-sub"><span>Overview</span><span>Commits</span><span>Pipelines</span><span class="kb-gl-changes">Changes</span></div>
+                <div class="kb-gl-body">
+                  <div class="kb-gl-tree"><span class="kb-gl-cur" aria-hidden="true"></span><span>api/retry.ts</span><span>api/store.ts</span><span>ui/Retry.tsx</span><span>ui/History.tsx</span><span>test/retry.test.ts</span></div>
+                  <div class="kb-gl-diff"><span class="kb-gl-overview"><span class="kb-line"><i style="width: 80%"></i></span><span class="kb-line"><i style="width: 60%"></i></span><span class="kb-line"><i style="width: 70%"></i></span></span><div class="kb-gl-scroll"><span class="kb-line"><i style="width: 41%"></i></span><span class="kb-line"><i style="width: 78%"></i></span><span class="kb-line"><i style="width: 55%"></i></span><span class="kb-line"><i style="width: 52%"></i></span><span class="kb-line"><i style="width: 89%"></i></span><span class="kb-line"><i style="width: 66%"></i></span><span class="kb-line"><i style="width: 63%"></i></span><span class="kb-line is-add"><i style="width: 40%"></i></span><span class="kb-line is-add"><i style="width: 37%"></i></span><span class="kb-line"><i style="width: 74%"></i></span><span class="kb-line is-del"><i style="width: 51%"></i></span><span class="kb-line is-del"><i style="width: 48%"></i></span><span class="kb-line"><i style="width: 85%"></i></span><span class="kb-line"><i style="width: 62%"></i></span><span class="kb-line"><i style="width: 59%"></i></span><span class="kb-line"><i style="width: 36%"></i></span><span class="kb-line"><i style="width: 33%"></i></span><span class="kb-line"><i style="width: 70%"></i></span><span class="kb-line is-add"><i style="width: 47%"></i></span><span class="kb-line is-add"><i style="width: 44%"></i></span><span class="kb-line"><i style="width: 81%"></i></span><span class="kb-line"><i style="width: 58%"></i></span><span class="kb-line"><i style="width: 55%"></i></span><span class="kb-line"><i style="width: 32%"></i></span><span class="kb-line is-del"><i style="width: 69%"></i></span><span class="kb-line is-del"><i style="width: 66%"></i></span><span class="kb-line"><i style="width: 43%"></i></span><span class="kb-line"><i style="width: 40%"></i></span><span class="kb-line"><i style="width: 77%"></i></span><span class="kb-line is-add"><i style="width: 54%"></i></span><span class="kb-line is-add"><i style="width: 51%"></i></span><span class="kb-line"><i style="width: 88%"></i></span><span class="kb-line"><i style="width: 65%"></i></span><span class="kb-line"><i style="width: 62%"></i></span></div></div>
+                </div>
+                <span class="kb-cursor" aria-hidden="true"><span class="kb-ripple"></span><svg width="18" height="18" viewBox="0 0 16 16"><path d="M2 1.5v12l3.2-3 2.1 4.6 2-.9-2.1-4.5h4.3z" fill="var(--ink)" stroke="var(--surface)" stroke-width="1"/></svg></span>
+              </div>
+            </div>
+            <div style="margin-top: auto; padding: 13px 18px; border-top: 1px solid var(--line-2); font-size: 14px; color: var(--muted)">Pick the tab, open Changes, click a file, scroll, click the next, scroll, back up to Approve. For every MR.</div>
+          </div>
+
+          <div style="flex: 1.3 1 440px; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--ink); box-shadow: 0 24px 48px -28px rgba(18,22,31,0.35); border-radius: 16px; overflow: hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line-2); background: var(--surface-2)">
+              <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink)">After</span><span style="font-weight: 600">Mr. PR</span></div>
+              <span style="padding: 3px 10px; border-radius: 99px; background: var(--accent); color: #FFFFFF; font-size: 13px; font-weight: 600; white-space: nowrap">5 keys</span>
+            </div>
+            <div style="flex: 1 1 auto; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+              <div class="kb-pr" role="img" aria-label="Mr. PR driven by keys: Enter opens the MR, d shows only what changed since your last review, the down arrow moves to the next file, a approves, j moves to the next MR">
+                <div class="kb-pr-split">
+                  <div class="kb-pr-list"><span class="kb-sel" aria-hidden="true"></span><div class="kb-row"><span>Retry jobs from the dashboard</span><span>!733</span></div><div class="kb-row"><span>Show retry history</span><span>!741</span></div><div class="kb-row"><span>Null check in invoice export</span><span>!698</span></div></div>
+                  <div class="kb-pr-mr">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px"><span style="min-width: 0; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Retry jobs from the dashboard</span><span class="kb-approved">Approved ✓</span></div>
+                    <span class="kb-since">2 new commits since your review</span>
+                    <div class="kb-files"><span class="kb-fsel" aria-hidden="true"></span><span>ui/Retry.tsx</span><span>api/retry.ts</span></div>
+                    <div class="kb-pr-diff"><div class="kb-d1"><span class="kb-line"><i style="width: 63%"></i></span><span class="kb-line is-add"><i style="width: 40%"></i></span><span class="kb-line is-add"><i style="width: 37%"></i></span><span class="kb-line"><i style="width: 74%"></i></span><span class="kb-line is-del"><i style="width: 51%"></i></span><span class="kb-line is-del"><i style="width: 48%"></i></span><span class="kb-line"><i style="width: 85%"></i></span></div><div class="kb-d2"><span class="kb-line"><i style="width: 58%"></i></span><span class="kb-line"><i style="width: 55%"></i></span><span class="kb-line"><i style="width: 32%"></i></span><span class="kb-line is-del"><i style="width: 69%"></i></span><span class="kb-line is-del"><i style="width: 66%"></i></span><span class="kb-line"><i style="width: 43%"></i></span><span class="kb-line"><i style="width: 40%"></i></span></div></div>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; padding-top: 14px"><span style="display: inline-flex; flex-direction: column; align-items: center; gap: 4px"><span class="kb-key kb-key-1">↵</span><span style="font-size: 11px; color: var(--muted); white-space: nowrap">open</span></span><span style="display: inline-flex; flex-direction: column; align-items: center; gap: 4px"><span class="kb-key kb-key-2">d</span><span style="font-size: 11px; color: var(--muted); white-space: nowrap">since last</span></span><span style="display: inline-flex; flex-direction: column; align-items: center; gap: 4px"><span class="kb-key kb-key-3">↓</span><span style="font-size: 11px; color: var(--muted); white-space: nowrap">next file</span></span><span style="display: inline-flex; flex-direction: column; align-items: center; gap: 4px"><span class="kb-key kb-key-4">a</span><span style="font-size: 11px; color: var(--muted); white-space: nowrap">approve</span></span><span style="display: inline-flex; flex-direction: column; align-items: center; gap: 4px"><span class="kb-key kb-key-5">j</span><span style="font-size: 11px; color: var(--muted); white-space: nowrap">next MR</span></span></div>
+              </div>
+            </div>
+            <div style="margin-top: auto; padding: 13px 18px; border-top: 1px solid var(--line-2); font-size: 14px; color: var(--muted); background: var(--surface-2)">Only what changed since you last looked, file by file, then on to the next MR. Press ? for the rest.</div>
+          </div>
         </div>
       </div>
       <div data-pane="f10" style="display: none; flex-direction: column; gap: 20px">
@@ -539,8 +559,8 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
     <div style="max-width: 1200px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
       <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
         <p style="margin: 0; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #F7A072">Keyboard first</p>
-        <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Helvetica Neue', sans-serif; font-weight: 700; font-size: clamp(32px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.03em">Clear the queue without touching the mouse.</h2>
-        <p style="margin: 0; color: #B7BCC7; font-size: 18px; max-width: 30em">Move, read, approve and reply with single keys. Open in GitLab when you need the full picture; stay in Mr. PR when you don't.</p>
+        <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Helvetica Neue', sans-serif; font-weight: 700; font-size: clamp(32px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.03em">Clear the queue without touching <span style="color: color-mix(in srgb, var(--accent) 62%, white)">the mouse.</span></h2>
+        <p style="margin: 0; color: #B7BCC7; font-size: 18px; max-width: 30em">Move, read, approve and reply with single keys.</p>
       </div>
       <div style="flex: 1 1 440px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
         <div style="display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid #2A3040; border-radius: 12px"><span style="font-family: 'Geist Mono', monospace; font-size: 15px; padding: 5px 11px; border: 1px solid #454C5E; border-bottom-width: 3px; border-radius: 7px; background: #1B202C">j</span><span style="font-family: 'Geist Mono', monospace; font-size: 15px; padding: 5px 11px; border: 1px solid #454C5E; border-bottom-width: 3px; border-radius: 7px; background: #1B202C">k</span><span style="color: #D5D8DF">next / previous</span></div>
@@ -555,32 +575,32 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
 
   <!-- FAQ -->
   <section id="faq" style="padding: clamp(64px, 8vw, 112px) clamp(24px, 7vw, 112px)">
-    <div style="max-width: 880px; display: flex; flex-direction: column; gap: 36px">
+    <div style="max-width: 1200px; display: flex; flex-direction: column; gap: 36px">
       <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Helvetica Neue', sans-serif; font-weight: 700; font-size: clamp(32px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.03em">Questions</h2>
       <div style="display: flex; flex-direction: column; border-top: 1px solid var(--ink)">
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>Is Mr. PR an AI code reviewer?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">No. Mr. PR is an inbox for the human reviewer. It works alongside any AI review bots your team already runs.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">No. Mr. PR is an inbox for the human reviewer. It works alongside any AI review bots your team already runs.</p>
         </details>
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>GitLab and GitHub already have merge request pages. Why this?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">They do, and both are decent. What neither does is put GitLab and GitHub in one list, review in a split pane, or let you mute a merge request until someone actually pushes to it. That is the gap Mr. PR fills.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">They do, and both are decent. What neither does is put GitLab and GitHub in one list, review in a split pane, or let you mute a merge request until someone actually pushes to it. That is the gap Mr. PR fills.</p>
         </details>
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>When is GitHub support coming?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">GitHub is next on the roadmap. Mr. PR is developed in the open, so the work shows up on the repository before it ships.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">GitHub is next on the roadmap. Mr. PR is developed in the open, so the work shows up on the repository before it ships.</p>
         </details>
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>Does it work with self-managed GitLab?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">Yes. Sign in with your GitLab account. Because Mr. PR talks to GitLab straight from your browser, it works with any instance your browser can reach, even one behind your company VPN.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">Yes. Sign in with your GitLab account. Because Mr. PR talks to GitLab straight from your browser, it works with any instance your browser can reach, even one behind your company VPN.</p>
         </details>
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>Why does Mr. PR ask GitLab for full API access?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">Approving, replying and requesting changes need it: GitLab has no narrower permission that allows them. Mr. PR is a static site that acts only when you click: it posts nothing on its own, there is no AI reading your code, and your access token never leaves your browser.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">Approving, replying and requesting changes need it: GitLab has no narrower permission that allows them. Mr. PR is a static site that acts only when you click: it posts nothing on its own, there is no AI reading your code, and your access token never leaves your browser.</p>
         </details>
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>Do you store my source code?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">No. Mr. PR runs in your browser and talks to GitLab directly. Your access token stays on your device, and your code and comments never pass through our servers. Private by design.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">No. Mr. PR runs in your browser and talks to GitLab directly. Your access token stays on your device, and your code and comments never pass through our servers. Private by design.</p>
         </details>
       </div>
     </div>
@@ -591,7 +611,7 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
     <div style="max-width: 1200px; box-sizing: border-box; background: var(--band); color: #F4F4F0; border-radius: 20px; padding: clamp(36px, 6vw, 72px); display: flex; flex-wrap: wrap; gap: 40px; align-items: center; justify-content: space-between">
       <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
         <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Helvetica Neue', sans-serif; font-weight: 800; font-size: clamp(34px, 4.4vw, 58px); line-height: 1; letter-spacing: -0.035em">Be the bottleneck that keeps up.</h2>
-        <p style="margin: 0; color: #B7BCC7; font-size: 18px">Connect GitLab now. GitHub is next, and the whole thing is yours to read.</p>
+        <p style="margin: 0; color: #B7BCC7; font-size: 18px">Connect GitLab now. GitHub is next.</p>
       </div>
       <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
         <a href="app/" style="background: var(--accent); color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 17px; padding: 15px 24px; border-radius: 10px; min-height: 52px; box-sizing: border-box; display: flex; align-items: center; justify-content: center">Connect GitLab</a>
