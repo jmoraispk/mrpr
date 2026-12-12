@@ -182,7 +182,7 @@ test('one click opens a row', () => {
   expect(screen.queryByRole('button', { name: 'Open full view' })).toBeNull()
 })
 
-test('a stack folds under its base MR; its toggle shows the rest without opening the base', () => {
+test('a stack folds under its base MR, marked Review first; its toggle shows the rest without opening the base', () => {
   const stacked = [
     mr(11, { title: 'Stack base', sourceBranch: 'base', targetBranch: 'main' }),
     mr(12, { title: 'Stack middle', sourceBranch: 'mid', targetBranch: 'base' }),
@@ -193,6 +193,11 @@ test('a stack folds under its base MR; its toggle shows the rest without opening
   fireEvent.click(screen.getByRole('button', { name: 'Show 2 stacked on !11' }))
   expect(titles()).toEqual(['Stack base', 'Stack middle', 'Stack top'])
   expect(onOpen).not.toHaveBeenCalled()
+  // As the landing page shows it: the base says to review it first, every MR its branches.
+  expect(within(rowNamed('Stack base')).getByText('Review first')).toBeInTheDocument()
+  expect(within(rowNamed('Stack top')).queryByText('Review first')).toBeNull()
+  expect(within(rowNamed('Stack middle')).getByText('mid → base')).toBeInTheDocument()
+  expect(rowNamed('Stack top')).toHaveStyle({ '--stack-depth': '2' })
   fireEvent.click(screen.getByRole('button', { name: 'Hide 2 stacked on !11' }))
   expect(titles()).toEqual(['Stack base'])
 })
