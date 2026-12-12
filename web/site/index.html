@@ -229,7 +229,7 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
       </div>
       <div style="min-height: 500px">
       <div data-pane="f2" style="display: flex; flex-direction: column; gap: 20px">
-        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Ten merge requests, ten tabs, not one title you can read. Mr. PR puts them all down the left and the review on the right.</p>
+        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Ten MRs, ten tabs, unreadable titles. Mr. PR puts them all down the left and the review on the right.</p>
         <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
 
           <!-- before: ten tabs, none of them legible -->
@@ -312,7 +312,7 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
         </div>
       </div>
       <div data-pane="f11" style="display: none; flex-direction: column; gap: 20px">
-        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Stacked MRs arrive as a jumble, and reviewing the middle of a stack is wasted work. Mr. PR folds each stack under the MR to review first.</p>
+        <p style="margin: 0; font-size: clamp(17px, 1.45vw, 19px); line-height: 1.45; color: var(--ink-2)">Mr. PR folds stacked MRs under the MR to review first.</p>
         <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
 
           <!-- before: a stack of four, listed in no particular order -->
@@ -575,32 +575,32 @@ input:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{o
 
   <!-- FAQ -->
   <section id="faq" style="padding: clamp(64px, 8vw, 112px) clamp(24px, 7vw, 112px)">
-    <div style="max-width: 880px; display: flex; flex-direction: column; gap: 36px">
+    <div style="max-width: 1200px; display: flex; flex-direction: column; gap: 36px">
       <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Helvetica Neue', sans-serif; font-weight: 700; font-size: clamp(32px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.03em">Questions</h2>
       <div style="display: flex; flex-direction: column; border-top: 1px solid var(--ink)">
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>Is Mr. PR an AI code reviewer?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">No. Mr. PR is an inbox for the human reviewer. It works alongside any AI review bots your team already runs.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">No. Mr. PR is an inbox for the human reviewer. It works alongside any AI review bots your team already runs.</p>
         </details>
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>GitLab and GitHub already have merge request pages. Why this?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">They do, and both are decent. What neither does is put GitLab and GitHub in one list, review in a split pane, or let you mute a merge request until someone actually pushes to it. That is the gap Mr. PR fills.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">They do, and both are decent. What neither does is put GitLab and GitHub in one list, review in a split pane, or let you mute a merge request until someone actually pushes to it. That is the gap Mr. PR fills.</p>
         </details>
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>When is GitHub support coming?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">GitHub is next on the roadmap. Mr. PR is developed in the open, so the work shows up on the repository before it ships.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">GitHub is next on the roadmap. Mr. PR is developed in the open, so the work shows up on the repository before it ships.</p>
         </details>
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>Does it work with self-managed GitLab?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">Yes. Sign in with your GitLab account. Because Mr. PR talks to GitLab straight from your browser, it works with any instance your browser can reach, even one behind your company VPN.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">Yes. Sign in with your GitLab account. Because Mr. PR talks to GitLab straight from your browser, it works with any instance your browser can reach, even one behind your company VPN.</p>
         </details>
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>Why does Mr. PR ask GitLab for full API access?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">Approving, replying and requesting changes need it: GitLab has no narrower permission that allows them. Mr. PR is a static site that acts only when you click: it posts nothing on its own, there is no AI reading your code, and your access token never leaves your browser.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">Approving, replying and requesting changes need it: GitLab has no narrower permission that allows them. Mr. PR is a static site that acts only when you click: it posts nothing on its own, there is no AI reading your code, and your access token never leaves your browser.</p>
         </details>
         <details style="border-bottom: 1px solid var(--line); padding: 22px 0">
           <summary style="display: flex; justify-content: space-between; gap: 24px; font-size: 19px; font-weight: 600"><span>Do you store my source code?</span><span class="faq-plus" aria-hidden="true" style="font-size: 24px; line-height: 1; transition: transform 0.15s">+</span></summary>
-          <p style="margin: 14px 0 0; color: var(--ink-2); max-width: 40em">No. Mr. PR runs in your browser and talks to GitLab directly. Your access token stays on your device, and your code and comments never pass through our servers. Private by design.</p>
+          <p style="margin: 14px 0 0; color: var(--ink-2)">No. Mr. PR runs in your browser and talks to GitLab directly. Your access token stays on your device, and your code and comments never pass through our servers. Private by design.</p>
         </details>
       </div>
     </div>
