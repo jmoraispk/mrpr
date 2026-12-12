@@ -6,6 +6,7 @@ import { INBOX_SETTINGS_KEY, loadSettings } from '../inbox/store'
 import type { InboxSettings } from '../inbox/types'
 import { platform } from '../platform/platform'
 import { hubRequest } from './api'
+import { RequestLogSettings } from './RequestLogSettings'
 
 /**
  * Turns what a user is likely to paste into a bare hostname, or throws with
@@ -215,6 +216,7 @@ export function Settings() {
         </>
       ) : null}
       <InboxPreferences />
+      <RequestLogSettings />
     </div>
   )
 }

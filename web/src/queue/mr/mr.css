@@ -143,7 +143,12 @@
 .mr-strip { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 13px; }
 .mr-strip > li { display: inline-flex; align-items: center; gap: 6px; }
 .mr-strip-key { color: var(--muted); font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
-.mr-strip .mr-who { display: inline-flex; align-items: center; gap: 4px; }
+.mr-strip .mr-who { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; }
+/* Reviewer state, drawn like GitLab's: dashed while owed, ticked once approved. */
+.mr-review-mark { flex: none; color: var(--muted); }
+.mr-review-mark.is-approved { color: #2DA160; }
+.mr-review-mark.is-requested_changes { color: #D9661A; }
+.mr-review-mark.is-reviewed, .mr-review-mark.is-review_started { color: #428FDC; }
 .mr-strip .mr-label { margin: 0; }
 .mr-strip .mr-rebase p { margin: 0; }
 

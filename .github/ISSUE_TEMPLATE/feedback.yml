@@ -34,6 +34,19 @@ body:
         - Not sure
     validations:
       required: true
+  - type: markdown
+    attributes:
+      value: |
+        **Slow, stuck, or something not loading?** Open Settings in Mr. PR,
+        click **Download log** under *Request log*, and attach the file below.
+        It lists the GitLab requests of the last hour (what was read, status,
+        time taken) with no project names or ids, and makes it much easier to
+        debug.
+  - type: textarea
+    id: log
+    attributes:
+      label: Request log
+      description: Drag the downloaded mrpr-log-….txt file here (optional).
   - type: input
     id: browser
     attributes:
