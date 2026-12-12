@@ -30,13 +30,60 @@ export interface RequestStats {
   byLabel: { label: string; count: number; medianMs: number }[]
 }
 
+/**
+ * The run of requests going on now: it starts when one begins with none
+ * running and ends when the last one finishes. `done` of `started` is how far
+ * it got; more may start before it ends, so the share can step back.
+ */
+export interface FetchProgress {
+  inFlight: number
+  started: number
+  done: number
+  /** What is being read now, in words: `merge requests`, `diffs`, ... */
+  reading: string[]
+}
+
 const KEEP_MS = 10 * 60_000
 let records: RequestRecord[] = []
 let inFlight = 0
+let started = 0
+let done = 0
+const running = new Map<number, string>()
+let nextId = 0
 const listeners = new Set<(inFlight: number) => void>()
+const progressListeners = new Set<(progress: FetchProgress) => void>()
 
 const notify = () => {
   for (const listener of listeners) listener(inFlight)
+  const progress = fetchProgress()
+  for (const listener of progressListeners) listener(progress)
+}
+
+/** A label from `labelFor`, said the way a person would. */
+export function readingOf(label: string): string {
+  if (/^graphql (Facts|MergedFacts|RepoMrs|Involved|Watched)$/.test(label)) return 'merge requests'
+  if (/^graphql (Mr|MrOverview|MrOverviewMore)$/.test(label)) return 'merge request'
+  if (/^graphql (MoreDiscussions)$/.test(label) || /\/(discussions|notes)\b/.test(label)) return 'comments'
+  if (/^graphql Activity$/.test(label) || /\/(events|todos)\b/.test(label)) return 'activity'
+  if (/\/(diffs|changes)\b/.test(label)) return 'diffs'
+  if (/\/repository\/(compare|files)\b/.test(label)) return 'code'
+  if (/\/commits\b/.test(label)) return 'commits'
+  if (/\/approvals?\b/.test(label)) return 'approvals'
+  if (/\/pipelines?\b/.test(label)) return 'pipelines'
+  if (/\/merge_requests\/:iid$/.test(label)) return 'merge request'
+  return 'GitLab'
+}
+
+export function fetchProgress(): FetchProgress {
+  return { inFlight, started, done, reading: [...new Set(running.values())] }
+}
+
+/** Called with the run's progress whenever it changes; returns an unsubscribe. */
+export function subscribeProgress(listener: (progress: FetchProgress) => void): () => void {
+  progressListeners.add(listener)
+  return () => {
+    progressListeners.delete(listener)
+  }
 }
 
 /** `/projects/g%2Fp/merge_requests/12/diffs?page=2` → `/projects/:id/merge_requests/:iid/diffs`. */
@@ -59,13 +106,22 @@ export function labelFor(method: string, url: string, body?: unknown): string {
 /** Mark a request started; call the returned function with its status when it ends. */
 export function startRequest(label: string): (status: number, retried?: boolean) => void {
   const at = Date.now()
+  if (inFlight === 0) {
+    started = 0
+    done = 0
+  }
   inFlight += 1
+  started += 1
+  const id = nextId++
+  running.set(id, readingOf(label))
   notify()
-  let done = false
+  let finished = false
   return (status, retried = false) => {
-    if (done) return
-    done = true
+    if (finished) return
+    finished = true
     inFlight -= 1
+    done += 1
+    running.delete(id)
     const now = Date.now()
     records = records.filter((record) => now - record.at < KEEP_MS)
     records.push({ at, label, status, ms: now - at, retried })
@@ -113,5 +169,8 @@ export function requestStats(minutes = 10, now = Date.now()): RequestStats {
 export function resetRequestMeter(): void {
   records = []
   inFlight = 0
+  started = 0
+  done = 0
+  running.clear()
   notify()
 }

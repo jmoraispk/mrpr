@@ -212,8 +212,25 @@ test('back from GitLab without signing in, read-only: it offers full access', as
   sessionStorage.clear()
 })
 
+test('back from GitLab without signing in: it names the Redirect URI to add', async () => {
+  // GitLab showed "The redirect URI included is not valid" and the user came back.
+  sessionStorage.setItem(
+    PENDING_KEY,
+    JSON.stringify({ host: SITE.host, clientId: SITE.clientId, state: 's', verifier: 'v', returnTo: '#/', scope: 'api' }),
+  )
+  renderSite(null, { hosts: [SITE], scopes: 'api' })
+  expect(await screen.findByText(/If it said the redirect URI is not\s+valid/)).toBeInTheDocument()
+  expect(screen.getByText(`${window.location.origin}/app/`)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: `${SITE.host} applications` })).toHaveAttribute(
+    'href',
+    `https://${SITE.host}/oauth/applications`,
+  )
+  sessionStorage.clear()
+})
+
 test('no unfinished sign-in, no offer', async () => {
   renderSite(null, { hosts: [SITE], scopes: 'read_api' })
   await screen.findByRole('button', { name: /Sign in with GitLab/ })
   expect(screen.queryByRole('button', { name: 'sign in with full access' })).toBeNull()
+  expect(screen.queryByText(/redirect URI is not/)).toBeNull()
 })

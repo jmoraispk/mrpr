@@ -6,7 +6,7 @@ import { QueueApp } from '../queue/QueueApp'
 import { hubRequest } from '../hub/api'
 import { lockedPoll, startPageSchedule } from '../inbox/pageSchedule'
 import { platform } from '../platform/platform'
-import { rememberFullScope, signIn, unfinishedReadOnlySignIn } from './auth'
+import { redirectUri, rememberFullScope, signIn, unfinishedReadOnlySignIn, unfinishedSignIn } from './auth'
 import { siteConfig, type SiteConfig, type SiteHost } from './config'
 import { EXAMPLE_MR_URL, parseServer, type Server } from './server'
 import { rememberHost, resolveServer, adoptSite } from './servers'
@@ -60,6 +60,7 @@ function SignIn({ config, notice }: { config: SiteConfig; notice: string | null 
   const builtIn = new Set(siteConfig().hosts.map((value) => value.host))
   // A read-only sign-in that never came back: GitLab may have shown its own
   // error page because the server's application does not allow `read_api`.
+  const [unfinished] = useState(unfinishedSignIn)
   const [stuck] = useState(() => {
     const host = unfinishedReadOnlySignIn()
     return config.hosts.find((value) => value.host === host) ?? null
@@ -140,6 +141,18 @@ function SignIn({ config, notice }: { config: SiteConfig; notice: string | null 
               sign in with full access
             </button>
             .
+          </p>
+        ) : null}
+        {unfinished ? (
+          <p className="signin-notice">
+            Didn't make it back from GitLab? If it said the redirect URI is not
+            valid, open your{' '}
+            <a href={`https://${unfinished}/oauth/applications`} target="_blank" rel="noreferrer">
+              {unfinished} applications
+            </a>
+            , edit Mr. PR's application, and add <code>{redirectUri()}</code> to
+            its Redirect URI on a line of its own. The same Application ID keeps
+            working.
           </p>
         ) : null}
         <form className="signin-link" onSubmit={(event) => void continueWith(event)}>
