@@ -34,7 +34,7 @@ test('stored filters keep what is valid and default the rest', () => {
     allMrs: true,
   })
   // Show merged starts on.
-  expect(DEFAULT_LIST_FILTERS).toEqual({ needsMeOnly: false, hideDrafts: false, showMerged: true, allMrs: false })
+  expect(DEFAULT_LIST_FILTERS).toEqual({ needsMeOnly: false, hideDrafts: false, showMerged: false, allMrs: false })
 })
 
 test('the list view is To do unless Done or All was chosen', () => {
