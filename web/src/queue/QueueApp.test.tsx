@@ -231,9 +231,15 @@ test('Enter opens the selected row; d opens it since your last review', async ()
   expect(window.location.hash).toBe('#/mr/gitlab.example.com/g%2Fsdk/1')
 })
 
-test('? shows every key', async () => {
+test('h (or ?) shows every key and marks the buttons; Esc closes it first', async () => {
   renderApp()
   await screen.findAllByRole('article')
+  fireEvent.keyDown(window, { key: 'h' })
+  expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
+  expect(document.querySelector('.q-shell')).toHaveClass('show-keys')
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument()
+  expect(document.querySelector('.q-shell')).not.toHaveClass('show-keys')
   fireEvent.keyDown(window, { key: '?' })
   expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
 })

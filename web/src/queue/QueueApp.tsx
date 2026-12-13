@@ -184,6 +184,10 @@ export function QueueApp() {
       // Escape, f and b read the address as it is now: a second key can land
       // before the screen has caught up with the first.
       close() {
+        if (helpOpen) {
+          setHelpOpen(false)
+          return
+        }
         const now = parseSiteRoute(window.location.hash)
         if (now.name !== 'review') return
         window.location.hash = now.full
@@ -250,7 +254,7 @@ export function QueueApp() {
     <div
       className={`q-shell${showSidebar ? '' : ' is-sidebar-hidden'}${openTarget ? ' has-mr' : ''}${
         route.name === 'settings' ? ' has-page' : ''
-      }`}
+      }${helpOpen ? ' show-keys' : ''}`}
       style={{ ['--sidebar-width' as string]: `${width}px` }}
     >
       {showSidebar ? (
@@ -367,7 +371,7 @@ export function QueueApp() {
           <div className="q-welcome">
             <p>Click an MR to open it.</p>
             <p className="q-muted">
-              <kbd>j</kbd>/<kbd>k</kbd> move · <kbd>Enter</kbd> open · <kbd>?</kbd> all keys
+              <kbd>j</kbd>/<kbd>k</kbd> move · <kbd>Enter</kbd> open · <kbd>h</kbd> all keys
             </p>
           </div>
         )}

@@ -25,7 +25,7 @@ function handlers() {
 test('single keys map to actions', () => {
   const h = handlers()
   renderHook(() => useQueueKeys(h))
-  for (const key of ['j', 'k', 'Enter', 'o', 'a', 'r', 'x', 'n', 's', 'e', 'd', '/', 'b', '?']) {
+  for (const key of ['j', 'k', 'Enter', 'o', 'a', 'r', 'x', 'n', 's', 'e', 'd', '/', 'b', 'h']) {
     fireEvent.keyDown(window, { key })
   }
   expect(h.move.mock.calls).toEqual([[1], [-1]])

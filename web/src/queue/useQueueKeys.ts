@@ -16,14 +16,14 @@ export interface QueueKeyHandlers {
   /** b or Ctrl+B: hide or show the sidebar. */
   sidebar(): void
   help(): void
-  /** Escape: leave full screen, else close the MR. */
+  /** Escape: close the help, else leave full screen, else close the MR. */
   close(): void
   /** f: full screen on or off. */
   full(): void
 }
 
 /** Typing in a field, or pressing Enter or Space on a control, is never a shortcut. */
-function belongsToTarget(event: KeyboardEvent): boolean {
+export function belongsToTarget(event: KeyboardEvent): boolean {
   const element = event.target as HTMLElement | null
   if (!element?.tagName) return false
   if (
@@ -81,6 +81,7 @@ export function useQueueKeys(handlers: QueueKeyHandlers, enabled = true): void {
         d: () => h.diffSince(),
         '/': () => h.search(),
         b: () => h.sidebar(),
+        h: () => h.help(),
         '?': () => h.help(),
         Escape: () => h.close(),
         f: () => h.full(),

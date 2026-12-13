@@ -104,8 +104,12 @@ export function MrHeader({
   return (
     <header className="mr-header">
       <div className="mr-head-controls">
-        <a href={fullHref}>{full ? 'Leave full screen' : 'Full screen'}</a>
-        <a href={closeHref}>Close</a>
+        <a href={fullHref} data-key="f">
+          {full ? 'Leave full screen' : 'Full screen'}
+        </a>
+        <a href={closeHref} data-key="Esc">
+          Close
+        </a>
       </div>
       <h2 className="mr-title">
         {title}
@@ -129,22 +133,32 @@ export function MrHeader({
       {overview ? <DetailsStrip overview={overview} host={target.hostId} me={me} rebase={rebase} /> : null}
       <div className="mr-actions">
         {isMine || merged ? null : (
-          <button type="button" className="q-primary" onClick={onApprove}>
+          <button type="button" className="q-primary" onClick={onApprove} data-key="a">
             Approve
           </button>
         )}
         {merged ? null : (
-          <button type="button" onClick={() => setMode('changes')} disabled={!author}>
+          <button
+            type="button"
+            onClick={() => setMode('changes')}
+            disabled={!author}
+            data-key="x"
+          >
             Request changes
           </button>
         )}
         {canNudge && !merged ? (
-          <button type="button" onClick={() => setMode('nudge')}>
+          <button type="button" onClick={() => setMode('nudge')} data-key="n">
             Nudge
           </button>
         ) : null}
         {row ? (
-          <button type="button" onClick={onSnooze} title="Hide it until you unsnooze it">
+          <button
+            type="button"
+            onClick={onSnooze}
+            title="Hide it until you unsnooze it"
+            data-key="s"
+          >
             {row.snoozed ? 'Unsnooze' : 'Snooze'}
           </button>
         ) : null}

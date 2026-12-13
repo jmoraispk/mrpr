@@ -100,6 +100,7 @@ export function MrPanel({
                 key={item.id}
                 href={reviewHash(target, { tab: item.id, full })}
                 aria-current={tab === item.id ? 'page' : undefined}
+                data-key={item.id === 'since' ? 'd' : undefined}
               >
                 {item.label}
               </a>
