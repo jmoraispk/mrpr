@@ -24,11 +24,11 @@ function hiddenSentence(hidden: Activity['hidden']): string | null {
   if (!total) return null
   const parts = [
     hidden.resolved ? count(hidden.resolved, 'resolved thread') : null,
-    hidden.bots ? count(hidden.bots, 'bot comment') : null,
+    hidden.bots ? `${count(hidden.bots, 'thread')} from bots and AI` : null,
     hidden.commits ? count(hidden.commits, 'commit event') : null,
     hidden.other ? count(hidden.other, 'other event') : null,
   ].filter(Boolean)
-  return `${total} hidden by the Show options: ${parts.join(', ')}`
+  return `${total} hidden: ${parts.join(', ')}`
 }
 
 /** Threads and events in time order, with the divider and what is hidden. */
@@ -118,7 +118,11 @@ export function ActivityList({
                   ) : (
                     'Overall'
                   )}
-                  {item.category === 'resolved' ? ' · resolved' : ''}
+                  {item.category === 'resolved'
+                    ? ' · resolved'
+                    : item.discussion.resolvable
+                      ? ' · open'
+                      : ''}
                   {item.you ? <strong className="mr-you"> · {YOU_TAGS[item.you]}</strong> : null}
                 </p>
                 {first?.position && !(item.category === 'resolved' && !expanded.has(item.discussion.id)) ? (

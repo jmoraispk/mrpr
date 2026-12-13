@@ -738,6 +738,12 @@ test('a reply survives leaving the MR and coming back at once', async () => {
   }))
   window.location.hash = '#/mr/gitlab.example.com/g%2Fsdk/1'
   renderApp()
+  const open = await waitFor(() => {
+    const thread = document.querySelector<HTMLElement>('[data-discussion-id="d1"]')
+    expect(thread).not.toBeNull()
+    return within(thread!).getByRole('button', { name: 'Reply…' })
+  })
+  await user.click(open)
   const box = await waitFor(() => {
     const found = document.querySelector<HTMLElement>('[data-discussion-id="d1"] [role="textbox"]')
     expect(found).not.toBeNull()

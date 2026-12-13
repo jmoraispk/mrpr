@@ -3,7 +3,7 @@ import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 
 import type { Discussion, DiscussionNote } from '../api/types'
 import { shortTime } from '../hub/relativeTime'
@@ -24,6 +24,38 @@ interface DiscussionThreadProps {
   variant?: 'default' | 'chat'
   /** Start with the reply box focused (a reply asked for from the MR header). */
   autoFocusReply?: boolean
+}
+
+/** Taller than this, a chat bubble folds to it with Show more. */
+const FOLD_PX = 260
+
+/** A note's text; in Activity a long one (a bot's report, say) folds until opened. */
+function NoteBody({ body, fold }: { body: string; fold: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [tall, setTall] = useState(false)
+  const [open, setOpen] = useState(false)
+  useLayoutEffect(() => {
+    if (fold && ref.current) setTall(ref.current.scrollHeight > FOLD_PX + 40)
+  }, [body, fold])
+  const clipped = tall && !open
+  return (
+    <>
+      <div
+        ref={ref}
+        className={`note-markdown${fold ? ' chat-bubble' : ''}${clipped ? ' is-clipped' : ''}`}
+        style={clipped ? { maxHeight: FOLD_PX } : undefined}
+      >
+        <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>
+          {body}
+        </ReactMarkdown>
+      </div>
+      {tall ? (
+        <button type="button" className="note-fold" onClick={() => setOpen((value) => !value)}>
+          {open ? 'Show less' : 'Show more'}
+        </button>
+      ) : null}
+    </>
+  )
 }
 
 function updateCachedDiscussion(
@@ -49,6 +81,9 @@ export function DiscussionThread({
   const queryKey = discussionsQueryKey(transport.targetKey)
   const [current, setCurrent] = useState(discussion)
   const [draft, setDraft] = useState('')
+  // In Activity the reply box stays a button until asked for; a draft keeps it open.
+  const [replyOpened, setReplyOpened] = useState(false)
+  const replyOpen = !chat || replyOpened || autoFocusReply || Boolean(draft)
 
   useEffect(() => setCurrent(discussion), [discussion])
 
@@ -145,23 +180,24 @@ export function DiscussionThread({
       data-discussion-id={current.id}
       tabIndex={-1}
     >
-      <header className="thread-heading">
-        {chat ? null : (
+      {chat ? null : (
+        // In Activity the line above the thread says where it is and whether it is open.
+        <header className="thread-heading">
           <span className="thread-author">
             {current.notes[0]?.author?.name ?? 'GitLab reviewer'}
           </span>
-        )}
-        {rangeLabel ? (
-          <span className="discussion-range-label">{rangeLabel}</span>
-        ) : null}
-        {resolvableNote ? (
-          <span
-            className={`resolution-state ${isResolved ? 'is-resolved' : ''}`}
-          >
-            {isResolved ? 'Resolved' : 'Open'}
-          </span>
-        ) : null}
-      </header>
+          {rangeLabel ? (
+            <span className="discussion-range-label">{rangeLabel}</span>
+          ) : null}
+          {resolvableNote ? (
+            <span
+              className={`resolution-state ${isResolved ? 'is-resolved' : ''}`}
+            >
+              {isResolved ? 'Resolved' : 'Open'}
+            </span>
+          ) : null}
+        </header>
+      )}
 
       <div className="thread-notes">
         {current.notes.map((note) =>
@@ -185,14 +221,7 @@ export function DiscussionThread({
                     </>
                   ) : null}
                 </p>
-                <div className="note-markdown chat-bubble">
-                  <ReactMarkdown
-                    remarkPlugins={remarkPlugins}
-                    rehypePlugins={rehypePlugins}
-                  >
-                    {note.body}
-                  </ReactMarkdown>
-                </div>
+                <NoteBody body={note.body} fold />
               </div>
             </div>
           ) : (
@@ -216,15 +245,47 @@ export function DiscussionThread({
         )}
       </div>
 
-      <form className="reply-form" onSubmit={submitReply}>
-        <ReplyBox
-          label="Reply"
-          value={draft}
-          onChange={setDraft}
-          onSubmit={() => submitReply()}
-          autoFocus={autoFocusReply}
-        />
+      {replyOpen ? null : (
+        <div className="thread-actions is-folded">
+          <button
+            type="button"
+            className="reply-open"
+            onClick={() => setReplyOpened(true)}
+          >
+            Reply…
+          </button>
+          {resolvableNote ? (
+            <button
+              type="button"
+              disabled={resolution.isPending}
+              onClick={() => resolution.mutate(!isResolved)}
+            >
+              {isResolved ? 'Unresolve' : 'Resolve'}
+            </button>
+          ) : null}
+        </div>
+      )}
+      <form
+        className="reply-form"
+        onSubmit={submitReply}
+        // The folded row above has the actions; the form's own CSS would show it through hidden.
+        style={replyOpen ? undefined : { display: 'none' }}
+      >
+        {replyOpen ? (
+          <ReplyBox
+            label="Reply"
+            value={draft}
+            onChange={setDraft}
+            onSubmit={() => submitReply()}
+            autoFocus={autoFocusReply || replyOpened}
+          />
+        ) : null}
         <div className="thread-actions">
+          {chat && replyOpened && !draft ? (
+            <button type="button" onClick={() => setReplyOpened(false)}>
+              Cancel
+            </button>
+          ) : null}
           {resolvableNote ? (
             <button
               type="button"

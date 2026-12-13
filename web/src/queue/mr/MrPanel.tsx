@@ -6,6 +6,7 @@ import type { MrOverview } from '../../gitlab/mrOverview'
 import { TransportProvider } from '../../transport/context'
 import { createRuntimeTransport } from '../../transport/runtime'
 import type { ReviewTarget } from '../../transport/types'
+import { useActivityFilters } from '../activityFilters'
 import { lookKeyFor, type QueueRow } from '../model'
 import { reviewHash, type ReviewTab } from '../route'
 import { readStored } from '../state'
@@ -37,6 +38,7 @@ export function MrPanel({
   const transport = useMemo(() => createRuntimeTransport(target), [target])
   const key = `${target.hostId}/${target.project}/${target.iid}`
   const lookKey = lookKeyFor(target.hostId, target.project, target.iid)
+  const activityFilters = useActivityFilters(lookKey)
   const overview = useQuery({
     queryKey: ['overview', key],
     queryFn: () => transport.getOverview!(),
@@ -130,6 +132,7 @@ export function MrPanel({
               key={`${key}:${tab}`}
               chrome={false}
               showCommentsInitially
+              onlyPeople={!activityFilters.filters.bots}
               focusNoteId={noteId}
               sinceFrom={tab === 'since' && prior ? prior.headSha : null}
             />
