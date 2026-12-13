@@ -21,6 +21,7 @@ import {
   type LineTarget,
 } from './review/changeNav'
 import { belongsToTarget } from './queue/useQueueKeys'
+import { isBot } from './queue/bots'
 import { useTransport } from './transport/context'
 
 const DiffStream = lazy(() =>
@@ -64,6 +65,8 @@ export interface AppProps {
   sinceFrom?: string | null
   /** Start with inline comments shown, as the MR panel does. */
   showCommentsInitially?: boolean
+  /** Overview's Only people choice: threads bots and AI reviewers opened stay out of the code. */
+  onlyPeople?: boolean
 }
 
 export function App({
@@ -72,6 +75,7 @@ export function App({
   chrome = true,
   sinceFrom,
   showCommentsInitially = false,
+  onlyPeople = false,
 }: AppProps = {}) {
   const managed = sinceFrom !== undefined
   const queryClient = useQueryClient()
@@ -200,6 +204,14 @@ export function App({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+  // Only people (Overview's choice): threads a bot or AI reviewer opened stay out of the code.
+  const codeDiscussions = useMemo(
+    () =>
+      onlyPeople
+        ? (discussions.data ?? []).filter((discussion) => !isBot(discussion.notes[0]?.author))
+        : (discussions.data ?? []),
+    [discussions.data, onlyPeople],
+  )
   const generalDiscussions = useMemo(
     () =>
       (discussions.data ?? []).filter((discussion) =>
@@ -627,7 +639,7 @@ export function App({
             >
               <DiffStream
                 activeIndex={activeFileIndex}
-                discussions={discussions.data ?? []}
+                discussions={codeDiscussions}
                 files={diffs.data}
                 mode={mode}
                 scrollRef={diffFocusRef}

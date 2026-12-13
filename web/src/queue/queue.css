@@ -78,6 +78,11 @@
   color: var(--ink);
   font: 14px var(--font-body);
 }
+.q-request-changes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; cursor: pointer; }
+.q-request-changes input { accent-color: var(--accent); }
+.q-request-changes span { color: var(--muted); font-size: 12px; }
+/* On a phone the Feedback pill would sit on the MR; the sidebar is where it waits. */
+@media (max-width: 760px) { .q-shell.has-mr ~ .q-feedback { display: none; } }
 .q-signed { margin: 0; color: var(--muted); font-size: 12px; font-style: italic; }
 .q-composer-actions { display: flex; gap: 8px; }
 .q-picker { display: flex; flex-direction: column; gap: 6px; }
@@ -173,6 +178,8 @@
   .q-shell.has-mr .sb,
   .q-shell.has-page .sb { display: none; }
   .q-back { display: inline-block; margin: 12px 20px 0; color: var(--ink-2); font-size: 14px; }
+  /* The list is its own page here, reached by ← MRs, so the header needs no toggle. */
+  .q-shell.has-mr .mr-list-toggle { display: none; }
 }
 
 /* Site dialogs (feedback, welcome, posting rights) and the Feedback button. */

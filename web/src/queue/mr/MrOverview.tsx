@@ -7,6 +7,7 @@ import { buildActivity } from '../activity'
 import { useActivityFilters } from '../activityFilters'
 import { activityStats } from '../activityPeople'
 import { lookKeyFor } from '../model'
+import { isUnread, lastFromOthers, useThreadReads } from '../threadReads'
 import { ActivityList } from './ActivityList'
 import { ActivityPanel } from './ActivityPanel'
 import { Markdown } from './Markdown'
@@ -75,6 +76,33 @@ export function MrOverviewView({
       }),
     [overview.discussions, me, since, settings.filters, reveal, keptNow, person, personName],
   )
+  // Unread threads first: which ones is settled once the reads are in, and a
+  // thread stays up there for the visit even after a click marks it read.
+  const threadReads = useThreadReads(lookKey)
+  const unread = useMemo(() => {
+    const ids = new Set<string>()
+    for (const item of activity.items) {
+      if (item.kind !== 'thread') continue
+      const notes = item.discussion.notes.filter((note) => !note.system)
+      const waiting = item.you !== null && notes[notes.length - 1]?.author?.username !== me
+      if (isUnread(item.discussion, me, since, threadReads.reads[item.discussion.id], waiting)) {
+        ids.add(item.discussion.id)
+      }
+    }
+    return ids
+  }, [activity.items, me, since, threadReads.reads])
+  const [pinned, setPinned] = useState<ReadonlySet<string>>(() => new Set())
+  useEffect(() => {
+    if (!threadReads.loaded) return
+    setPinned((current) =>
+      [...unread].every((id) => current.has(id)) ? current : new Set([...current, ...unread]),
+    )
+  }, [threadReads.loaded, unread])
+  const markRead = (discussionId: string) => {
+    const discussion = overview.discussions.find((d) => d.id === discussionId)
+    const last = discussion ? lastFromOthers(discussion, me) : null
+    if (last && unread.has(discussionId)) threadReads.markRead(discussionId, last)
+  }
   const description = overview.description
   const long = description.split('\n').length > LONG_LINES || description.length > LONG_CHARS
   return (
@@ -115,6 +143,9 @@ export function MrOverviewView({
             onReplied={onReplied}
             focusNoteId={focusNoteId}
             expanded={keptNow}
+            unread={unread}
+            pinned={pinned}
+            onRead={markRead}
           />
         </section>
       </div>

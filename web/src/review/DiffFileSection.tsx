@@ -5,7 +5,7 @@ import {
   DiffFile as ParsedDiffFile,
 } from '@git-diff-view/react'
 import '@git-diff-view/react/styles/diff-view-pure.css'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   useCallback,
   useEffect,
@@ -19,6 +19,7 @@ import {
 import type { DiffFile, Discussion, PostingResult } from '../api/types'
 import { CommentComposer } from './CommentComposer'
 import { toDiffData, type FileContents } from './diffAdapter'
+import { oldFromNew } from './oldFromNew'
 import { useTransport } from '../transport/context'
 import { diffStats, diffStatsLabel } from './diffStats'
 import {
@@ -182,7 +183,8 @@ export function DiffFileSection({
   const canShowFull = Boolean(
     fullRefs && transport.getFile && !file.new_file && !file.deleted_file,
   )
-  const contents = useQuery<FileContents>({
+  const queryClient = useQueryClient()
+  const contentsQuery = {
     queryKey: [
       'file-contents',
       transport.targetKey,
@@ -191,17 +193,26 @@ export function DiffFileSection({
       fullRefs?.old,
       fullRefs?.new,
     ],
-    queryFn: async ({ signal }) => {
-      const [oldText, newText] = await Promise.all([
-        transport.getFile!(file.old_path, fullRefs!.old, signal),
-        transport.getFile!(file.new_path, fullRefs!.new, signal),
-      ])
+    // One read: the old side is the new file with the diff undone. Only when
+    // the two disagree is the old file read too.
+    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<FileContents> => {
+      const newText = await transport.getFile!(file.new_path, fullRefs!.new, signal)
+      const oldText =
+        oldFromNew(newText, file.diff) ??
+        (await transport.getFile!(file.old_path, fullRefs!.old, signal))
       return { old: oldText, new: newText }
     },
-    enabled: full && canShowFull,
     staleTime: Infinity,
     retry: false,
+  }
+  const contents = useQuery<FileContents>({
+    ...contentsQuery,
+    enabled: full && canShowFull,
   })
+  // Pointing at the button starts the read, so a click usually finds it done.
+  const prefetchContents = () => {
+    if (canShowFull && !full) void queryClient.prefetchQuery(contentsQuery)
+  }
   const whole = full && contents.data !== undefined
   // Strings, not the object: the parent builds a fresh one every render.
   const fullOld = fullRefs?.old
@@ -645,6 +656,8 @@ export function DiffFileSection({
               disabled={full && contents.isFetching}
               title={full ? 'Show only the changes' : 'Show the whole file, changes in place'}
               onClick={() => setFull((value) => !value)}
+              onPointerEnter={prefetchContents}
+              onFocus={prefetchContents}
             >
               {full && contents.isFetching ? 'Loading…' : full ? 'Changes only' : 'Full file'}
             </button>
@@ -718,6 +731,8 @@ export function DiffFileSection({
             <div className="line-discussions">
               {data.map(({ discussion, range }) => (
                 <DiscussionThread
+                  variant="chat"
+                  heading
                   discussion={discussion}
                   key={discussion.id}
                   rangeLabel={

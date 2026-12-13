@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 
@@ -50,22 +50,32 @@ function renderSection(transport: MrprTransport, file = FILE) {
   )
 }
 
-test('Full file reads both sides at the diff commits and shows the lines around the change', async () => {
+test('Full file reads the new file once, rebuilds the old one, and shows the lines around the change', async () => {
   const getFile = vi.fn(async (_path: string, ref: string) =>
     `${(ref === 'base' ? OLD : NEW).join('\n')}\n`,
   )
   renderSection({ ...createHttpTransport(), getFile })
-  expect(screen.queryByText('line 1')).not.toBeInTheDocument()
+  const line = (n: number) => document.querySelector(`[data-line-new-num="${n}"]`)
+  expect(line(1)).toBeNull()
 
   await userEvent.click(screen.getByRole('button', { name: 'Full file' }))
 
-  expect(await screen.findByText('line 1')).toBeInTheDocument()
-  expect(screen.getByText('line 30')).toBeInTheDocument()
-  expect(getFile).toHaveBeenCalledWith('src/a.ts', 'base', expect.anything())
-  expect(getFile).toHaveBeenCalledWith('src/a.ts', 'head', expect.anything())
+  await waitFor(() => expect(line(1)).not.toBeNull())
+  expect(line(30)).not.toBeNull()
+  expect(getFile.mock.calls.map(([, ref]) => ref)).toEqual(['head'])
 
   await userEvent.click(screen.getByRole('button', { name: 'Changes only' }))
-  expect(screen.queryByText('line 1')).not.toBeInTheDocument()
+  await waitFor(() => expect(line(1)).toBeNull())
+})
+
+test('reads the old file too when the diff does not match the new one', async () => {
+  const getFile = vi.fn(async (_path: string, ref: string) =>
+    `${(ref === 'base' ? OLD : NEW.map((line) => `${line}!`)).join('\n')}\n`,
+  )
+  renderSection({ ...createHttpTransport(), getFile })
+  await userEvent.click(screen.getByRole('button', { name: 'Full file' }))
+  await screen.findByRole('button', { name: 'Changes only' })
+  expect(getFile.mock.calls.map(([, ref]) => ref)).toEqual(['head', 'base'])
 })
 
 test('says why when the whole file cannot be read', async () => {

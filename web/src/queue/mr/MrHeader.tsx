@@ -11,12 +11,25 @@ import type { QueueRow } from '../model'
 import { waitingOnYou } from '../activity'
 import { latestWaiting } from '../readState'
 import { QUEUE_QUERY_KEY } from '../useQueue'
+import {
+  faBars,
+  faBell,
+  faCheck,
+  faClock,
+  faComment,
+  faCompress,
+  faExpand,
+  faGitlab,
+  faXmark,
+} from '../iconSet'
+import { Icon } from '../icons'
 import { DetailsStrip } from './DetailsStrip'
 import { When } from './When'
 
 /** An action asked for from the keyboard, run once by the header. */
-export type HeaderRequest = 'reply' | 'changes' | 'nudge'
-type Mode = null | 'changes' | 'nudge'
+export type HeaderRequest = 'reply' | 'comment' | 'changes' | 'nudge'
+/** The comment box: a plain comment, or one that requests changes (the box ticked). */
+type Mode = null | 'comment' | 'changes' | 'nudge'
 
 const WAITING = new Set(['UNREVIEWED', 'REVIEW_STARTED'])
 
@@ -36,6 +49,8 @@ export function MrHeader({
   extraActions,
   rebase,
   me,
+  listShown = true,
+  onToggleList,
 }: {
   target: ReviewTarget
   row: QueueRow | null
@@ -55,6 +70,9 @@ export function MrHeader({
   rebase?: ReactNode
   /** Your username on this host, to find the thread waiting on you. */
   me: string
+  /** Whether the MR list is beside the MR, and the button that folds or opens it. */
+  listShown?: boolean
+  onToggleList?: () => void
 }) {
   const transport = useMemo(() => createRuntimeTransport(target), [target])
   const queryClient = useQueryClient()
@@ -92,6 +110,8 @@ export function MrHeader({
     onRequestHandled()
     if (request === 'reply') {
       if (waitingId) onReply(waitingId)
+    } else if (request === 'comment') {
+      setMode('comment')
     } else if (request === 'changes') {
       if (author) setMode('changes')
     } else if (request === 'nudge') {
@@ -104,11 +124,41 @@ export function MrHeader({
   return (
     <header className="mr-header">
       <div className="mr-head-controls">
-        <a href={fullHref} data-key="f">
-          {full ? 'Leave full screen' : 'Full screen'}
+        {onToggleList ? (
+          <button
+            type="button"
+            className="mr-list-toggle"
+            data-key="b"
+            aria-pressed={listShown}
+            aria-label={listShown ? 'Hide the MR list' : 'Show the MR list'}
+            title={listShown ? 'Hide the MR list (b)' : 'Show the MR list (b)'}
+            onClick={onToggleList}
+          >
+            <Icon icon={faBars} />
+          </button>
+        ) : null}
+        {overview?.webUrl || row?.webUrl ? (
+          <a
+            href={overview?.webUrl || row?.webUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Open in GitLab"
+            title="Open in GitLab"
+          >
+            <Icon icon={faGitlab} />
+          </a>
+        ) : null}
+        <a
+          href={fullHref}
+          data-key="f"
+          className="mr-full-toggle"
+          aria-label={full ? 'Leave full screen' : 'Full screen'}
+          title={full ? 'Leave full screen (f)' : 'Full screen (f)'}
+        >
+          <Icon icon={full ? faCompress : faExpand} />
         </a>
-        <a href={closeHref} data-key="Esc">
-          Close
+        <a href={closeHref} data-key="Esc" aria-label="Close" title="Close (Esc)">
+          <Icon icon={faXmark} />
         </a>
       </div>
       <h2 className="mr-title">
@@ -134,22 +184,20 @@ export function MrHeader({
       <div className="mr-actions">
         {isMine || merged ? null : (
           <button type="button" className="q-primary" onClick={onApprove} data-key="a">
+            <Icon icon={faCheck} />
             Approve
           </button>
         )}
         {merged ? null : (
-          <button
-            type="button"
-            onClick={() => setMode('changes')}
-            disabled={!author}
-            data-key="x"
-          >
-            Request changes
+          <button type="button" onClick={() => setMode('comment')} data-key="c">
+            <Icon icon={faComment} />
+            <span className="mr-action-label">Comment</span>
           </button>
         )}
         {canNudge && !merged ? (
           <button type="button" onClick={() => setMode('nudge')} data-key="n">
-            Nudge
+            <Icon icon={faBell} />
+            <span className="mr-action-label">Nudge</span>
           </button>
         ) : null}
         {row ? (
@@ -159,21 +207,21 @@ export function MrHeader({
             title="Hide it until you unsnooze it"
             data-key="s"
           >
-            {row.snoozed ? 'Unsnooze' : 'Snooze'}
+            <Icon icon={faClock} />
+            <span className="mr-action-label">{row.snoozed ? 'Unsnooze' : 'Snooze'}</span>
           </button>
         ) : null}
         {extraActions}
-        {overview?.webUrl || row?.webUrl ? (
-          <a href={overview?.webUrl || row?.webUrl} target="_blank" rel="noreferrer">
-            Open in GitLab ↗
-          </a>
-        ) : null}
       </div>
       <div className="mr-compose">
-        {mode === 'changes' && author ? (
+        {mode === 'comment' || mode === 'changes' ? (
           <Composer
-            label="Request changes"
-            initial={requestChangesText(author)}
+            key={mode}
+            label="Comment"
+            initial=""
+            requestChanges={
+              author ? { prefix: requestChangesText(author), on: mode === 'changes' } : undefined
+            }
             onCancel={() => setMode(null)}
             onSend={comment}
           />

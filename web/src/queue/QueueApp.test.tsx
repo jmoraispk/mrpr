@@ -8,7 +8,7 @@ import type { QueueHost, QueueMr } from '../gitlab/queueFacts'
 import type { InboxItem } from '../inbox/types'
 import { installPlatform } from '../platform/platform'
 import { createFakePlatform } from '../test/fakePlatform'
-import { liveBox, richEditor, typeRich } from '../test/richReply'
+import { liveBox, typeRich } from '../test/richReply'
 import { DEFAULT_LIST_FILTERS } from './listSettings'
 import { QueueApp } from './QueueApp'
 
@@ -385,7 +385,8 @@ test('x on the list opens the selected MR with request changes started', async (
   await screen.findAllByRole('article')
   fireEvent.keyDown(window, { key: 'x' })
   await screen.findByRole('region', { name: 'Retry budget for webhooks' })
-  expect(richEditor(await liveBox('Request changes')).getText()).toBe('@ana Requesting changes: ')
+  await liveBox('Comment')
+  expect(screen.getByRole('checkbox', { name: /Request changes/ })).toBeChecked()
   expect(window.location.hash).toBe('#/mr/gitlab.example.com/g%2Fsdk/1')
 })
 
@@ -395,7 +396,8 @@ test('x on the open MR starts request changes in its header', async () => {
   await screen.findByRole('region', { name: 'Retry budget for webhooks' })
   await waitFor(() => expect(selectedText()).toContain('Retry budget'))
   fireEvent.keyDown(window, { key: 'x' })
-  expect(richEditor(await liveBox('Request changes')).getText()).toBe('@ana Requesting changes: ')
+  await liveBox('Comment')
+  expect(screen.getByRole('checkbox', { name: /Request changes/ })).toBeChecked()
 })
 
 test('approving an MR that is not in the queue still works and says so', async () => {
@@ -502,7 +504,7 @@ test('keys never act on a row the list hides', async () => {
   fireEvent.keyDown(window, { key: 'x' })
   await new Promise((resolve) => setTimeout(resolve, 20))
   expect(transport.approve).not.toHaveBeenCalled()
-  expect(screen.queryByRole('textbox', { name: 'Request changes' })).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Comment' })).toBeNull()
 })
 
 test('j skips a folded group', async () => {
@@ -738,6 +740,12 @@ test('a reply survives leaving the MR and coming back at once', async () => {
   }))
   window.location.hash = '#/mr/gitlab.example.com/g%2Fsdk/1'
   renderApp()
+  const open = await waitFor(() => {
+    const thread = document.querySelector<HTMLElement>('[data-discussion-id="d1"]')
+    expect(thread).not.toBeNull()
+    return within(thread!).getByRole('button', { name: 'Reply…' })
+  })
+  await user.click(open)
   const box = await waitFor(() => {
     const found = document.querySelector<HTMLElement>('[data-discussion-id="d1"] [role="textbox"]')
     expect(found).not.toBeNull()

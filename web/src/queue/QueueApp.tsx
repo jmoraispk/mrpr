@@ -114,7 +114,16 @@ export function QueueApp() {
   }, [openKey, openRowKey])
 
   const full = route.name === 'review' && route.full
-  const showSidebar = sidebar.open && !full
+  // On Changes and Since the code wants the width: the list stays folded
+  // there unless you open it (b), and Overview keeps your usual choice.
+  const onCode = route.name === 'review' && route.tab !== 'overview'
+  const [codeSidebar, setCodeSidebar] = useState(false)
+  const showSidebar = !full && (onCode ? codeSidebar : sidebar.open)
+  const toggleList = () => {
+    const now = parseSiteRoute(window.location.hash)
+    if (now.name === 'review' && now.tab !== 'overview' && !now.full) setCodeSidebar((open) => !open)
+    else setSidebar({ ...sidebar, open: !sidebar.open })
+  }
   // A drag cut short by hiding the sidebar (b, f) is dropped: the saved width shows.
   useEffect(() => {
     if (!showSidebar) setDragWidth(null)
@@ -207,17 +216,19 @@ export function QueueApp() {
         const now = parseSiteRoute(window.location.hash)
         if (now.name === 'review' && now.full) {
           window.location.hash = reviewHash(now.target, { tab: now.tab, noteId: now.noteId })
-          if (!sidebar.open) setSidebar({ ...sidebar, open: true })
+          if (now.tab !== 'overview') setCodeSidebar(true)
+          else if (!sidebar.open) setSidebar({ ...sidebar, open: true })
           return
         }
-        setSidebar({ ...sidebar, open: !sidebar.open })
+        toggleList()
       },
       search() {
         const now = parseSiteRoute(window.location.hash)
         if (now.name === 'review' && now.full) {
           window.location.hash = reviewHash(now.target, { tab: now.tab, noteId: now.noteId })
         }
-        if (!sidebar.open) setSidebar({ ...sidebar, open: true })
+        if (now.name === 'review' && now.tab !== 'overview') setCodeSidebar(true)
+        else if (!sidebar.open) setSidebar({ ...sidebar, open: true })
         setSearchFocus((count) => count + 1)
       },
       help: () => setHelpOpen((value) => !value),
@@ -230,6 +241,7 @@ export function QueueApp() {
       snooze: () => current && actions.snooze(current),
       done: () => current && actions.markDone(current),
       reply: () => ask('reply'),
+      comment: () => ask('comment'),
       changes: () => ask('changes'),
       nudge: () => ask('nudge'),
     },
@@ -341,6 +353,8 @@ export function QueueApp() {
                     full: !route.full,
                   })}
                   closeHref="#/"
+                  listShown={showSidebar}
+                  onToggleList={toggleList}
                   onApprove={() => asRow && actions.approve(asRow)}
                   onSnooze={() => openRow && actions.snooze(openRow)}
                   onReply={(id) => {

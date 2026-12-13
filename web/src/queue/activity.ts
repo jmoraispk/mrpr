@@ -1,5 +1,6 @@
 import type { Discussion } from '../api/types'
 import type { OverviewDiscussion, OverviewNote } from '../gitlab/mrOverview'
+import { isBot } from './bots'
 
 export type FilterKey = 'unresolved' | 'resolved' | 'commits' | 'bots' | 'other'
 /** What the MR page's Activity shows: the ⚙ Show checkboxes. */
@@ -87,7 +88,7 @@ export function buildActivity(
     const category =
       discussion.resolvable && discussion.resolved
         ? 'resolved'
-        : people[0].author?.bot && !you
+        : isBot(people[0].author) && !you
           ? 'bots'
           : 'unresolved'
     all.push({

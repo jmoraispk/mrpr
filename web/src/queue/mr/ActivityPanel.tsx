@@ -7,7 +7,7 @@ const SHOW_LABELS: Record<FilterKey, string> = {
   unresolved: 'Unresolved threads',
   resolved: 'Resolved threads',
   commits: 'New commits',
-  bots: 'Bot comments',
+  bots: 'Bot and AI comments',
   other: 'Other activity (labels, assignees, edits)',
 }
 
@@ -20,7 +20,13 @@ export function ActivityPanel({
   person,
   onPerson,
 }: {
-  stats: { comments: number; unresolved: number; people: Person[]; last: string | null }
+  stats: {
+    comments: number
+    unresolved: number
+    people: Person[]
+    last: string | null
+    bots: number
+  }
   /** The MR's look key: Show choices are this MR's own until applied to all. */
   lookKey: string
   person: string | null
@@ -39,6 +45,21 @@ export function ActivityPanel({
           </>
         ) : null}
       </p>
+      <label className="mr-only-people">
+        <input
+          type="checkbox"
+          checked={!settings.filters.bots}
+          onChange={(event) => settings.setFilter('bots', !event.target.checked)}
+        />
+        <span>
+          Only people
+          <small>
+            {stats.bots
+              ? `hides ${count(stats.bots, 'comment')} from bots and AI reviewers`
+              : 'hides bots and AI reviewers'}
+          </small>
+        </span>
+      </label>
       {stats.people.length ? (
         <section>
           <h3>People</h3>
@@ -62,7 +83,7 @@ export function ActivityPanel({
       ) : null}
       <section>
         <h3>Show</h3>
-        {FILTER_KEYS.map((key) => (
+        {FILTER_KEYS.filter((key) => key !== 'bots').map((key) => (
           <label key={key} className="mr-show">
             <input
               type="checkbox"

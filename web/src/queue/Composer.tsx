@@ -8,13 +8,17 @@ export function Composer({
   label,
   onSend,
   onCancel,
+  requestChanges,
 }: {
   initial: string
   label: string
   onSend: (body: string) => Promise<unknown>
   onCancel: () => void
+  /** A Request changes box: ticked, the comment starts with `prefix` (GitLab has no such state before 17.7). */
+  requestChanges?: { prefix: string; on: boolean }
 }) {
   const [body, setBody] = useState(initial)
+  const [requesting, setRequesting] = useState(requestChanges?.on ?? false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -23,7 +27,7 @@ export function Composer({
     if (!body.trim() || busy) return
     setBusy(true)
     try {
-      await onSend(body)
+      await onSend(requestChanges && requesting ? `${requestChanges.prefix}${body}` : body)
       onCancel()
     } catch (error) {
       setError(
@@ -48,6 +52,17 @@ export function Composer({
         autoFocus
         initial={initial}
       />
+      {requestChanges ? (
+        <label className="q-request-changes">
+          <input
+            type="checkbox"
+            checked={requesting}
+            onChange={(event) => setRequesting(event.target.checked)}
+          />
+          Request changes
+          {requesting ? <span>starts with “{requestChanges.prefix.trim()}”</span> : null}
+        </label>
+      ) : null}
       <p className="q-signed">Signed — via Mr. PR</p>
       {error ? (
         <p className="mutation-error" role="alert">

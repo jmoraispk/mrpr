@@ -42,6 +42,7 @@ test('stats count human comments, unresolved threads, people by count, and the n
       { username: 'li', name: 'LI', count: 2 },
     ],
     last: '2026-10-04T00:00:00Z',
+    bots: 0,
   })
 })
 
@@ -60,4 +61,16 @@ test('bots and system notes are not people', () => {
   expect(stats.people).toEqual([])
   expect(stats.comments).toBe(0)
   expect(stats.unresolved).toBe(0)
+  expect(stats.bots).toBe(1)
+})
+
+test('an AI reviewer from an ordinary account is no person, and its open thread is not counted', () => {
+  const rabbit = { username: 'coderabbitai', name: 'CodeRabbit', avatarUrl: null, bot: false }
+  const stats = activityStats([
+    thread('a', [note(1, rabbit, '2026-10-01T00:00:00Z')]),
+    thread('b', [note(2, person('ana'), '2026-10-02T00:00:00Z')]),
+  ])
+  expect(stats.people.map((p) => p.username)).toEqual(['ana'])
+  expect(stats.unresolved).toBe(1)
+  expect(stats.bots).toBe(1)
 })

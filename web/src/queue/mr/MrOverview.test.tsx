@@ -196,7 +196,7 @@ test('activity: default filters, the new divider, your thread outlined, and what
   expect(within(activity).getByText(/ANA added 2 commits/)).toBeInTheDocument()
   expect(within(activity).getByText(/mentions you/)).toBeInTheDocument()
   expect(
-    within(activity).getByText(/1 hidden by the Show options: 1 resolved thread/),
+    within(activity).getByText(/1 hidden: 1 resolved thread/),
   ).toBeInTheDocument()
 })
 
@@ -256,6 +256,7 @@ test('replying in a thread posts through the review op', async () => {
   const thread = screen
     .getByText('Should the budget reset?')
     .closest('[data-discussion-id]') as HTMLElement
+  await user.click(within(thread).getByRole('button', { name: 'Reply…' }))
   await typeRich(within(thread).getByRole('textbox', { name: 'Reply' }), 'On success only')
   await user.click(within(thread).getByRole('button', { name: 'Reply' }))
   expect(transport.replyToDiscussion).toHaveBeenCalledWith('open', 'On success only')
@@ -299,7 +300,7 @@ test('a thread revealed for a reply stays shown, open and focused after the requ
   // Settle any re-render from clearing the request.
   await new Promise((resolve) => setTimeout(resolve, 20))
   expect(document.querySelector('[data-discussion-id="done"] .rich-reply-input')).toHaveFocus()
-  expect(screen.queryByText(/1 hidden by the Show options/)).toBeNull()
+  expect(screen.queryByText(/1 hidden:/)).toBeNull()
 })
 
 test('a reply posted in Overview survives the page re-rendering', async () => {
@@ -308,6 +309,7 @@ test('a reply posted in Overview survives the page re-rendering', async () => {
   const thread = screen
     .getByText('Should the budget reset?')
     .closest('[data-discussion-id]') as HTMLElement
+  await user.click(within(thread).getByRole('button', { name: 'Reply…' }))
   await typeRich(within(thread).getByRole('textbox', { name: 'Reply' }), 'On success only')
   await user.click(within(thread).getByRole('button', { name: 'Reply' }))
   expect(await within(thread).findByText('On success only')).toBeInTheDocument()
@@ -353,8 +355,9 @@ test('Activity threads read like a chat: the opener on the left, everyone else o
   const names = [...thread.querySelectorAll('.chat-meta strong')].map((el) => el.textContent)
   expect(names).toEqual(['LI', 'JOAO', 'LI'])
   expect(thread.querySelector('.chat-meta time')).toHaveAttribute('dateTime', '2026-10-11T08:00:00Z')
-  // Reply and Resolve stay below the bubbles.
-  expect(within(thread).getByRole('textbox', { name: 'Reply' })).toBeInTheDocument()
+  // Reply and Resolve stay below the bubbles, the reply box folded to a button.
+  expect(within(thread).getByRole('button', { name: 'Reply…' })).toBeInTheDocument()
+  expect(within(thread).queryByRole('textbox', { name: 'Reply' })).toBeNull()
 })
 
 test('Activity events use short times', () => {
@@ -380,6 +383,7 @@ test('a reply reads the list again at once, and does not read the whole MR again
     </QueryClientProvider>,
   )
   const thread = screen.getByText('Should the budget reset?').closest('[data-discussion-id]') as HTMLElement
+  await user.click(within(thread).getByRole('button', { name: 'Reply…' }))
   await typeRich(within(thread).getByRole('textbox', { name: 'Reply' }), 'Only on success')
   await user.click(within(thread).getByRole('button', { name: 'Reply' }))
   expect(await within(thread).findByText('Only on success')).toBeInTheDocument()
@@ -503,8 +507,8 @@ test('the Activity panel shows stats, people and the Show options; a person narr
   show()
   const panel = screen.getByRole('complementary', { name: 'Activity panel' })
   expect(panel).toHaveTextContent(/3 comments · 2 unresolved · 2 people/)
-  for (const name of ['Unresolved threads', 'Resolved threads', 'New commits', 'Bot comments']) {
-    expect(within(panel).getByRole('checkbox', { name })).toBeInTheDocument()
+  for (const name of ['Only people', 'Unresolved threads', 'Resolved threads', 'New commits']) {
+    expect(within(panel).getByRole('checkbox', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
   }
   await user.click(within(panel).getByRole('button', { name: '1 comment from ANA' }))
   expect(screen.getByText(/^Showing threads with ANA/)).toBeInTheDocument()
@@ -520,7 +524,8 @@ test('the Show options change this MR, and Apply to all MRs makes them the defau
   show()
   const panel = screen.getByRole('complementary', { name: 'Activity panel' })
   expect(within(panel).queryByRole('button', { name: 'Apply to all MRs' })).toBeNull()
-  await user.click(within(panel).getByRole('checkbox', { name: 'Bot comments' }))
+  expect(within(panel).getByRole('checkbox', { name: /Only people/ })).toBeChecked()
+  await user.click(within(panel).getByRole('checkbox', { name: /Only people/ }))
   await user.click(await within(panel).findByRole('button', { name: 'Apply to all MRs' }))
   await waitFor(async () =>
     expect(await platform().store.get('activityFilters')).toMatchObject({ defaults: { bots: true }, perMr: {} }),
