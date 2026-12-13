@@ -3,6 +3,7 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { shortTime } from '../../hub/relativeTime'
 import type { QueueRow } from '../model'
 import { ReviewMark } from '../ReviewMark'
+import { progressOf } from '../tags'
 
 const ACTION_LABEL = { done: 'Mark done', undone: 'Move back to To do', unsnooze: 'Unsnooze' } as const
 
@@ -39,6 +40,8 @@ export function MrRow({
   const needsYou = row.attention === 'needs-you' || row.attention === 'returned'
   // A stack's base is the MR to review first: the others build on it.
   const base = stack?.depth === 0 && stack.above > 0
+  // Merged, on the train, or stopped on the way: the list says where it stands.
+  const progress = progressOf(row.tags, row.mr?.state === 'merged')
   return (
     <article
       ref={ref}
@@ -110,9 +113,9 @@ export function MrRow({
           </>
         ) : null}
         {' · '}
-        {row.mr?.state === 'merged' ? (
+        {progress ? (
           <>
-            <span className="sb-chip">Merged</span>{' · '}
+            <span className={`sb-chip is-${progress.tone}`}>{progress.text}</span>{' · '}
           </>
         ) : null}
         <time dateTime={row.updatedAt} title={new Date(row.updatedAt).toLocaleString()}>

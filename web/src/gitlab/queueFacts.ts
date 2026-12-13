@@ -1,4 +1,5 @@
 import type { GitLabClient } from './client'
+import { GitLabError } from './errors'
 
 export type ReviewState =
   | 'UNREVIEWED'
@@ -7,6 +8,13 @@ export type ReviewState =
   | 'APPROVED'
   | 'UNAPPROVED'
   | 'REVIEW_STARTED'
+
+/**
+ * How the MR is set to merge by itself: on the merge train, joining the train once its
+ * pipeline passes, or merging once it passes. Null when nobody set it, or the host does
+ * not say.
+ */
+export type AutoMerge = 'train' | 'train-when-ready' | 'when-ready'
 
 /** One MR you authored or were asked to review (open, or merged lately), with what the queue ranks it by. */
 export interface QueueMr {
@@ -30,6 +38,8 @@ export interface QueueMr {
   deletions: number
   files: number
   pipeline: string | null
+  /** Absent in lists read before it was asked for. */
+  autoMerge?: AutoMerge | null
   labels: string[]
   headSha: string | null
   /** Behind its target on a project that needs rebasing (your own MRs show it). */
@@ -48,21 +58,46 @@ export interface QueueHost {
   error: string | null
 }
 
-const FIELDS = `id iid title webUrl createdAt updatedAt state mergedAt project { fullPath } draft approved approvalsLeft
+const PLAIN_FIELDS = `id iid title webUrl createdAt updatedAt state mergedAt project { fullPath } draft approved approvalsLeft
   author { username name avatarUrl bot }
   reviewers { nodes { username name mergeRequestInteraction { reviewState } } }
   diffStatsSummary { additions deletions fileCount } headPipeline { status }
   labels { nodes { title } } diffHeadSha shouldBeRebased sourceBranch targetBranch`
+/** Two plain fields; a GitLab too old to have them answers without (see withAutoMerge). */
+const AUTO_MERGE_FIELDS = 'autoMergeEnabled autoMergeStrategy'
+
+/** Hosts whose GitLab has no auto-merge fields: asked without them from then on. */
+const noAutoMerge = new Set<string>()
+
+/** Tests start from a GitLab that has every field. */
+export function resetAutoMergeSupport(): void {
+  noAutoMerge.clear()
+}
+
+/**
+ * Runs a facts query with the auto-merge fields, or without them on a GitLab that
+ * does not know them: the list must not go dark for a field it can live without.
+ */
+async function withAutoMerge<T>(client: GitLabClient, run: (fields: string) => Promise<T>): Promise<T> {
+  if (noAutoMerge.has(client.apiRoot)) return run(PLAIN_FIELDS)
+  try {
+    return await run(`${PLAIN_FIELDS} ${AUTO_MERGE_FIELDS}`)
+  } catch (error) {
+    if (!(error instanceof GitLabError) || !/autoMerge/.test(error.message)) throw error
+    noAutoMerge.add(client.apiRoot)
+    return run(PLAIN_FIELDS)
+  }
+}
 
 /**
  * Measured against GitLab's complexity budget: 200 for both lists (with shouldBeRebased; the two branch
- * names are plain strings and add a few), under the
+ * names and the two auto-merge fields are plain values and add a few), under the
  * default limit of 250. Kept apart from the per-poll query for that reason.
  */
-const QUERY = `query Facts {
+const factsQuery = (fields: string) => `query Facts {
   currentUser {
-    authored: authoredMergeRequests(state: opened, first: 100, sort: UPDATED_DESC) { nodes { ${FIELDS} } }
-    reviewing: reviewRequestedMergeRequests(state: opened, first: 100, sort: UPDATED_DESC) { nodes { ${FIELDS} } }
+    authored: authoredMergeRequests(state: opened, first: 100, sort: UPDATED_DESC) { nodes { ${fields} } }
+    reviewing: reviewRequestedMergeRequests(state: opened, first: 100, sort: UPDATED_DESC) { nodes { ${fields} } }
   }
 }`
 
@@ -89,6 +124,8 @@ interface RawMr {
   }
   diffStatsSummary: { additions: number; deletions: number; fileCount: number } | null
   headPipeline: { status: string } | null
+  autoMergeEnabled?: boolean | null
+  autoMergeStrategy?: string | null
   labels: { nodes: { title: string }[] }
   diffHeadSha: string | null
   shouldBeRebased: boolean | null
@@ -97,6 +134,16 @@ interface RawMr {
 }
 
 const numericId = (gid: string) => Number(gid.slice(gid.lastIndexOf('/') + 1))
+
+/** GitLab's strategy names, old and new, read as what the MR waits for. */
+function autoMergeOf(raw: RawMr): AutoMerge | null {
+  if (!raw.autoMergeEnabled || !raw.autoMergeStrategy) return null
+  const strategy = raw.autoMergeStrategy
+  if (strategy === 'merge_train') return 'train'
+  if (strategy.startsWith('add_to_merge_train')) return 'train-when-ready'
+  if (strategy.startsWith('merge_when')) return 'when-ready'
+  return null
+}
 
 function toQueueMr(raw: RawMr): QueueMr {
   const reviewers = new Map<string, QueueMr['reviewers'][number]>()
@@ -133,6 +180,7 @@ function toQueueMr(raw: RawMr): QueueMr {
     deletions: raw.diffStatsSummary?.deletions ?? 0,
     files: raw.diffStatsSummary?.fileCount ?? 0,
     pipeline: raw.headPipeline?.status ?? null,
+    autoMerge: autoMergeOf(raw),
     labels: raw.labels.nodes.map((label) => label.title),
     headSha: raw.diffHeadSha,
     needsRebase: Boolean(raw.shouldBeRebased),
@@ -145,9 +193,11 @@ export async function fetchQueueMrs(
   client: GitLabClient,
   signal?: AbortSignal,
 ): Promise<QueueMr[]> {
-  const data = await client.graphql<{
-    currentUser: { authored: { nodes: RawMr[] }; reviewing: { nodes: RawMr[] } }
-  }>(QUERY, {}, signal)
+  const data = await withAutoMerge(client, (fields) =>
+    client.graphql<{
+      currentUser: { authored: { nodes: RawMr[] }; reviewing: { nodes: RawMr[] } }
+    }>(factsQuery(fields), {}, signal),
+  )
   return withRoles(data.currentUser.authored.nodes, data.currentUser.reviewing.nodes)
 }
 
@@ -167,10 +217,11 @@ function withRoles(authored: RawMr[], reviewing: RawMr[]): QueueMr[] {
 /** How far back merged MRs stay in the queue (until you tick them). */
 export const MERGED_DAYS = 14
 
+// Merged MRs have nothing left to merge: the plain fields do.
 const MERGED_QUERY = `query MergedFacts($since: Time) {
   currentUser {
-    authored: authoredMergeRequests(state: merged, mergedAfter: $since, first: 50, sort: UPDATED_DESC) { nodes { ${FIELDS} } }
-    reviewing: reviewRequestedMergeRequests(state: merged, mergedAfter: $since, first: 50, sort: UPDATED_DESC) { nodes { ${FIELDS} } }
+    authored: authoredMergeRequests(state: merged, mergedAfter: $since, first: 50, sort: UPDATED_DESC) { nodes { ${PLAIN_FIELDS} } }
+    reviewing: reviewRequestedMergeRequests(state: merged, mergedAfter: $since, first: 50, sort: UPDATED_DESC) { nodes { ${PLAIN_FIELDS} } }
   }
 }`
 
@@ -230,18 +281,20 @@ async function fetchRepoBatch(
 ): Promise<QueueMr[]> {
   const variables = Object.fromEntries(chunk.map((path, index) => [`p${first + index}`, path]))
   const names = Object.keys(variables)
-  const query = `query RepoMrs(${names.map((name) => `$${name}: ID!`).join(', ')}) {
+  const query = (fields: string) => `query RepoMrs(${names.map((name) => `$${name}: ID!`).join(', ')}) {
 ${names
   .map(
     (name) =>
-      `  ${name}: project(fullPath: $${name}) { mergeRequests(state: opened, first: 50, sort: UPDATED_DESC) { nodes { ${FIELDS} } } }`,
+      `  ${name}: project(fullPath: $${name}) { mergeRequests(state: opened, first: 50, sort: UPDATED_DESC) { nodes { ${fields} } } }`,
   )
   .join('\n')}
 }`
-  const data = await client.graphql<Record<string, { mergeRequests: { nodes: RawMr[] } } | null>>(
-    query,
-    variables,
-    signal,
+  const data = await withAutoMerge(client, (fields) =>
+    client.graphql<Record<string, { mergeRequests: { nodes: RawMr[] } } | null>>(
+      query(fields),
+      variables,
+      signal,
+    ),
   )
   return names.flatMap((name) => (data[name]?.mergeRequests.nodes ?? []).map(toQueueMr))
 }

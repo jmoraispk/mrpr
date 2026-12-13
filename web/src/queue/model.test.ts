@@ -220,16 +220,39 @@ test('tags: quiet and approved is done; bot-authored is folded', () => {
   expect(byIid(rows, 2).folded).toBe(true)
 })
 
-test('tags: no labels for drafts, failed pipelines or AI; a rebase only on your own MR', () => {
+test('tags: no labels for drafts or AI; a failed pipeline says CI failed; a rebase only on your own MR', () => {
   const rows = run([
     mr(1, { draft: true, pipeline: 'FAILED', labels: ['agents'], additions: 600, deletions: 50 }),
     mr(2, { roles: ['author'], author: me, needsRebase: true }),
     mr(3, { needsRebase: true }),
   ])
-  expect(kinds(byIid(rows, 1))).toEqual(['waiting-on-you'])
+  expect(kinds(byIid(rows, 1))).toEqual(['waiting-on-you', 'ci-failed'])
   expect(byIid(rows, 1).minutes).toBe(26)
   expect(kinds(byIid(rows, 2))).toContain('needs-rebase')
   expect(kinds(byIid(rows, 3))).not.toContain('needs-rebase')
+})
+
+test('tags: the way to merging, from the train to a failed train', () => {
+  const rows = run(
+    [
+      mr(1, { autoMerge: 'train' }),
+      mr(2, { autoMerge: 'train-when-ready', pipeline: 'RUNNING' }),
+      mr(3, { autoMerge: 'when-ready' }),
+      mr(4, { pipeline: 'FAILED' }),
+      mr(5, { pipeline: 'FAILED' }),
+      mr(6),
+    ],
+    { leftTrain: new Set([rowKey(H, 5), rowKey(H, 6)]) },
+  )
+  const way = ['merge-train', 'auto-merge', 'ci-failed', 'left-train']
+  const tag = (iid: number) => byIid(rows, iid).tags.filter((t) => way.includes(t.kind))
+  expect(tag(1)).toEqual([{ kind: 'merge-train', waiting: false }])
+  expect(tag(2)).toEqual([{ kind: 'merge-train', waiting: true }])
+  expect(tag(3)).toEqual([{ kind: 'auto-merge' }])
+  expect(tag(4)).toEqual([{ kind: 'ci-failed' }])
+  // Off the train with a failed pipeline: the train failed; without, someone took it off.
+  expect(tag(5)).toEqual([{ kind: 'left-train', failed: true }])
+  expect(tag(6)).toEqual([{ kind: 'left-train', failed: false }])
 })
 
 test('tags: an MR without facts is tagged by its unread items', () => {

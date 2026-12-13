@@ -2,7 +2,33 @@ import { expect, test } from 'vitest'
 
 import { API, createFakeGitLab, fakeMergeRequest } from '../test/fakeGitLab'
 import { GitLabClient } from './client'
-import { fetchMergedMrs, fetchQueueMrs, fetchRepoMrs } from './queueFacts'
+import { fetchMergedMrs, fetchQueueMrs, fetchRepoMrs, resetAutoMergeSupport } from './queueFacts'
+
+test('auto-merge reads as the train, the train once green, or merge once green', async () => {
+  const gitlab = createFakeGitLab()
+  gitlab.add(fakeMergeRequest(1, { facts: { autoMerge: 'merge_train' } }))
+  gitlab.add(fakeMergeRequest(2, { facts: { autoMerge: 'add_to_merge_train_when_checks_pass' } }))
+  gitlab.add(fakeMergeRequest(3, { facts: { autoMerge: 'merge_when_pipeline_succeeds' } }))
+  gitlab.add(fakeMergeRequest(4))
+  gitlab.lists.authored.push(1, 2, 3, 4)
+  const mrs = await fetchQueueMrs(new GitLabClient(API, 'secret'))
+  expect(mrs.map((mr) => mr.autoMerge)).toEqual(['train', 'train-when-ready', 'when-ready', null])
+})
+
+test('a GitLab without the auto-merge fields still lists its MRs, and is asked without them after', async () => {
+  resetAutoMergeSupport()
+  const gitlab = createFakeGitLab()
+  gitlab.noAutoMerge = true
+  gitlab.add(fakeMergeRequest(1))
+  gitlab.lists.authored.push(1)
+  const client = new GitLabClient(API, 'secret')
+  const mrs = await fetchQueueMrs(client)
+  expect(mrs.map((mr) => [mr.id, mr.autoMerge])).toEqual([[1, null]])
+  expect(gitlab.calls).toEqual(['Facts', 'Facts'])
+  await fetchQueueMrs(client)
+  expect(gitlab.calls).toEqual(['Facts', 'Facts', 'Facts'])
+  resetAutoMergeSupport()
+})
 
 test('authored and review-requested MRs come back once each, with their facts', async () => {
   const gitlab = createFakeGitLab()

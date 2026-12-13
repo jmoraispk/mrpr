@@ -76,6 +76,8 @@
 
 .sb-reviews { display: inline-flex; gap: 2px; vertical-align: -2px; }
 .sb-chip { padding: 0 6px; border-radius: 99px; background: var(--ok-bg); color: var(--ok-ink); font-size: 11px; }
+.sb-chip.is-bad { background: var(--warm-bg); color: var(--warm-ink); font-weight: 600; }
+.sb-chip.is-moving { background: var(--soft); color: var(--ink); }
 
 /* To do | Done | All, above Sort. */
 .sb-views { display: inline-flex; align-self: flex-start; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }

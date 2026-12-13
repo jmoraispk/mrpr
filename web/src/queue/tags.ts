@@ -7,6 +7,12 @@ export type Tag =
   | { kind: 'quick-win'; minutes: number }
   | { kind: 'waiting-on-others'; days: number }
   | { kind: 'needs-rebase' }
+  /** Taken off the merge train before it merged; `failed` when its pipeline failed. */
+  | { kind: 'left-train'; failed: boolean }
+  | { kind: 'ci-failed' }
+  /** On the merge train, or (`waiting`) joining it once the pipeline passes. */
+  | { kind: 'merge-train'; waiting: boolean }
+  | { kind: 'auto-merge' }
 
 export type TagKind = Tag['kind']
 
@@ -15,6 +21,8 @@ export type Attention = 'needs-you' | 'returned' | 'waiting' | 'done'
 
 /** The order labels show in when you chose none. */
 export const TAG_PRIORITY: TagKind[] = [
+  'left-train',
+  'ci-failed',
   'blocking',
   'changes-addressed',
   'waiting-on-you',
@@ -22,6 +30,8 @@ export const TAG_PRIORITY: TagKind[] = [
   'quick-win',
   'waiting-on-others',
   'needs-rebase',
+  'merge-train',
+  'auto-merge',
 ]
 
 /** A label's name on its chip, without the row's numbers. */
@@ -33,6 +43,10 @@ export const TAG_NAMES: Record<TagKind, string> = {
   'quick-win': 'Quick win',
   'waiting-on-others': 'Waiting on others',
   'needs-rebase': 'Needs rebase',
+  'left-train': 'Off the merge train',
+  'ci-failed': 'CI failed',
+  'merge-train': 'On the merge train',
+  'auto-merge': 'Merges when CI passes',
 }
 
 /** A label in words, as a row shows it. */
@@ -52,7 +66,34 @@ export function tagText(tag: Tag): string {
       return `Waiting on others${tag.days ? ` · ${tag.days}d` : ''}`
     case 'needs-rebase':
       return 'Needs rebase'
+    case 'left-train':
+      return tag.failed ? 'Merge train failed' : 'Off the merge train'
+    case 'ci-failed':
+      return 'CI failed'
+    case 'merge-train':
+      return tag.waiting ? 'Joins the train when CI passes' : 'On the merge train'
+    case 'auto-merge':
+      return 'Merges when CI passes'
   }
+}
+
+/** Where an MR stands on its way to merging, for the list: the one word that matters most. */
+export interface Progress {
+  text: string
+  tone: 'done' | 'bad' | 'moving'
+}
+
+export function progressOf(tags: Tag[], merged: boolean): Progress | null {
+  if (merged) return { text: 'Merged', tone: 'done' }
+  const find = <K extends TagKind>(kind: K) =>
+    tags.find((tag): tag is Extract<Tag, { kind: K }> => tag.kind === kind)
+  const left = find('left-train')
+  if (left) return { text: left.failed ? 'Train failed' : 'Off the train', tone: 'bad' }
+  if (find('ci-failed')) return { text: 'CI failed', tone: 'bad' }
+  const train = find('merge-train')
+  if (train) return { text: train.waiting ? 'Train when green' : 'On the train', tone: 'moving' }
+  if (find('auto-merge')) return { text: 'Merges when green', tone: 'moving' }
+  return null
 }
 
 /**
