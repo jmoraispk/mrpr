@@ -21,10 +21,16 @@ test('the landing page runs only its own script file, never inline code', () => 
   expect(scripts.every((script) => !script.textContent?.trim())).toBe(true)
 })
 
-test('the theme toggle and the feature tabs are there for the script to drive', () => {
+test('the theme toggle and the features tour are there for the script to drive', () => {
   expect(page.getElementById('theme-toggle')).not.toBeNull()
   expect(page.getElementById('page')).not.toBeNull()
-  expect(page.querySelectorAll('[data-tab]').length).toBe(page.querySelectorAll('[data-pane]').length)
+  expect(page.querySelector('.px-app .px-callout .px-bar')).not.toBeNull()
+  const parts = [...page.querySelectorAll('.px-app [data-spot]')]
+  expect(parts.map((part) => part.getAttribute('data-spot')).sort()).toEqual(['1', '2', '3', '4'])
+  for (const part of parts) {
+    expect(part.getAttribute('data-title')).toBeTruthy()
+    expect(part.getAttribute('data-text')).toBeTruthy()
+  }
 })
 
 test('no read-only promise, no promise of token sign-in, and the full API access is explained', () => {
