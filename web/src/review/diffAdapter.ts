@@ -32,18 +32,24 @@ export function synthesizeUnifiedDiff(file: DiffFile): string {
   ].join('\n')
 }
 
-export function toDiffData(file: DiffFile) {
+/** Both sides of a file, when the reader asked for the whole of it. */
+export interface FileContents {
+  old: string
+  new: string
+}
+
+export function toDiffData(file: DiffFile, contents?: FileContents) {
   const language = languageFor(file.new_path || file.old_path)
   return {
     oldFile: {
       fileName: file.old_path,
       fileLang: language,
-      content: '',
+      content: contents?.old ?? '',
     },
     newFile: {
       fileName: file.new_path,
       fileLang: language,
-      content: '',
+      content: contents?.new ?? '',
     },
     hunks: [synthesizeUnifiedDiff(file)],
   }

@@ -5,6 +5,7 @@ import {
   DiffFile as ParsedDiffFile,
 } from '@git-diff-view/react'
 import '@git-diff-view/react/styles/diff-view-pure.css'
+import { useQuery } from '@tanstack/react-query'
 import {
   useCallback,
   useEffect,
@@ -17,7 +18,8 @@ import {
 
 import type { DiffFile, Discussion, PostingResult } from '../api/types'
 import { CommentComposer } from './CommentComposer'
-import { toDiffData } from './diffAdapter'
+import { toDiffData, type FileContents } from './diffAdapter'
+import { useTransport } from '../transport/context'
 import { diffStats, diffStatsLabel } from './diffStats'
 import {
   clearContextPreview,
@@ -82,6 +84,13 @@ export interface DiffFileSectionProps {
   onSelectionChange?: (selection: SelectionRange | null) => void
   /** Show threads but start no new inline comments, e.g. a diff not of the MR's own versions. */
   readOnly?: boolean
+  /** The commits this diff runs between, so the whole file can be read; null when unknown. */
+  fullRefs?: FullRefs | null
+}
+
+export interface FullRefs {
+  old: string
+  new: string
 }
 
 interface PositionedDiscussion {
@@ -148,6 +157,12 @@ function processDiff(
   return diffFile
 }
 
+/** With both sides known, open every fold: the whole file, changes in place. */
+function expanded(diffFile: ParsedDiffFile, whole: boolean, mode: DiffMode) {
+  if (whole) diffFile.onAllExpand(mode)
+  return diffFile
+}
+
 export function DiffFileSection({
   file,
   discussions = [],
@@ -159,7 +174,38 @@ export function DiffFileSection({
   onRequestShowComments,
   onSelectionChange,
   readOnly = false,
+  fullRefs = null,
 }: DiffFileSectionProps) {
+  const transport = useTransport()
+  const [full, setFull] = useState(false)
+  // A new or deleted file is whole already.
+  const canShowFull = Boolean(
+    fullRefs && transport.getFile && !file.new_file && !file.deleted_file,
+  )
+  const contents = useQuery<FileContents>({
+    queryKey: [
+      'file-contents',
+      transport.targetKey,
+      file.old_path,
+      file.new_path,
+      fullRefs?.old,
+      fullRefs?.new,
+    ],
+    queryFn: async ({ signal }) => {
+      const [oldText, newText] = await Promise.all([
+        transport.getFile!(file.old_path, fullRefs!.old, signal),
+        transport.getFile!(file.new_path, fullRefs!.new, signal),
+      ])
+      return { old: oldText, new: newText }
+    },
+    enabled: full && canShowFull,
+    staleTime: Infinity,
+    retry: false,
+  })
+  const whole = full && contents.data !== undefined
+  // Strings, not the object: the parent builds a fresh one every render.
+  const fullOld = fullRefs?.old
+  const fullNew = fullRefs?.new
   const [highlight, setHighlight] = useState(false)
   const [selection, setSelection] = useState<SelectionRange | null>(null)
   const [fallbackNotice, setFallbackNotice] =
@@ -183,40 +229,50 @@ export function DiffFileSection({
     [discussions, file],
   )
   const diffData = useMemo(
-    () => toDiffData(file),
-    [file],
+    () => toDiffData(file, whole ? contents.data : undefined),
+    [file, whole, contents.data],
   )
   const fileChanges = useMemo(() => diffStats(file.diff), [file.diff])
 
   useEffect(() => {
     let active = true
-    const key = bundleCacheKey(file.new_path || file.old_path, theme, mode)
+    const path = file.new_path || file.old_path
+    const key = bundleCacheKey(
+      whole ? `${path}::full::${fullOld}..${fullNew}` : path,
+      theme,
+      mode,
+    )
     const hit = cachedBundle(key)
     if (hit !== undefined) {
-      setProcessedDiff(ParsedDiffFile.createInstance(diffData, hit))
+      setProcessedDiff(
+        expanded(ParsedDiffFile.createInstance(diffData, hit), whole, mode),
+      )
       return
     }
 
     if (!workersAvailable()) {
-      setProcessedDiff(processDiff(diffData, theme, mode))
+      setProcessedDiff(expanded(processDiff(diffData, theme, mode), whole, mode))
       return
     }
 
-    setProcessedDiff(null)
+    // Switching to the whole file keeps the diff on screen until it is built.
+    if (!whole) setProcessedDiff(null)
     requestBundle(key, diffData, theme, mode)
       .then((bundle) => {
         if (!active) return
-        setProcessedDiff(ParsedDiffFile.createInstance(diffData, bundle))
+        setProcessedDiff(
+          expanded(ParsedDiffFile.createInstance(diffData, bundle), whole, mode),
+        )
       })
       .catch(() => {
         if (!active) return
-        setProcessedDiff(processDiff(diffData, theme, mode))
+        setProcessedDiff(expanded(processDiff(diffData, theme, mode), whole, mode))
       })
 
     return () => {
       active = false
     }
-  }, [diffData, file, mode, theme])
+  }, [diffData, file, mode, theme, whole, fullOld, fullNew])
 
   useEffect(() => {
     setSelection(null)
@@ -573,6 +629,27 @@ export function DiffFileSection({
             </span>
           </span>
         </div>
+        {canShowFull ? (
+          <div className="diff-header-actions">
+            {full && contents.error ? (
+              <span className="diff-full-error" role="alert">
+                {contents.error instanceof Error
+                  ? contents.error.message
+                  : 'Could not load the whole file.'}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              className="diff-full-toggle"
+              aria-pressed={full}
+              disabled={full && contents.isFetching}
+              title={full ? 'Show only the changes' : 'Show the whole file, changes in place'}
+              onClick={() => setFull((value) => !value)}
+            >
+              {full && contents.isFetching ? 'Loading…' : full ? 'Changes only' : 'Full file'}
+            </button>
+          </div>
+        ) : null}
       </header>
       {fallbackNotice ? (
         <div className="fallback-notice" role="status">

@@ -10,7 +10,7 @@ import {
 
 import type { DiffFile, Discussion } from '../api/types'
 import { findLineRow, flashRow, NAV_MARGIN_PX, type LineTarget } from './changeNav'
-import { DiffFileSection } from './DiffFileSection'
+import { DiffFileSection, type FullRefs } from './DiffFileSection'
 import { toDiffData } from './diffAdapter'
 import { estimateSectionHeight } from './diffMetrics'
 import { preferredTheme, watchTheme } from './diffTheme'
@@ -55,6 +55,8 @@ export interface DiffStreamProps {
   scrollRef: RefObject<HTMLElement | null>
   /** Threads only, no new inline comments (the since-last-review diff). */
   readOnly?: boolean
+  /** The commits the diff runs between, for reading a whole file. */
+  fullRefs?: FullRefs | null
 }
 
 export function DiffStream({
@@ -69,6 +71,7 @@ export function DiffStream({
   onRequestShowComments,
   scrollRef,
   readOnly = false,
+  fullRefs = null,
 }: DiffStreamProps) {
   const [theme, setTheme] = useState(preferredTheme)
   const [inlineCounts, setInlineCounts] = useState<Record<number, number>>({})
@@ -337,6 +340,7 @@ export function DiffStream({
                   }
                   onRequestShowComments={onRequestShowComments}
                   readOnly={readOnly}
+                  fullRefs={fullRefs}
                 />
               </div>
             )

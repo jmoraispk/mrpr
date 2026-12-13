@@ -13,6 +13,8 @@ export interface MergeRequest {
   target_branch: string
   /** The head commit; absent from the CLI's own API. */
   sha?: string
+  /** The commits the diff runs between: `base_sha` (the merge base) to `head_sha`. */
+  diff_refs?: { base_sha: string; start_sha: string; head_sha: string } | null
 }
 
 export interface DiffFile {

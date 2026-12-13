@@ -335,6 +335,16 @@ export function App({
   }
   navigateRef.current = navigate
   const threadCount = discussions.data?.length ?? 0
+  // The two commits the diff on screen runs between, for reading a whole file.
+  const head = headSha ?? mergeRequest.data.sha
+  const refs = mergeRequest.data.diff_refs
+  const fullRefs = diffSince
+    ? head
+      ? { old: diffSince, new: head }
+      : null
+    : refs
+      ? { old: refs.base_sha, new: refs.head_sha }
+      : null
   const projectUrl = projectUrlFrom(mergeRequest.data.web_url)
 
   async function approveMergeRequest() {
@@ -627,6 +637,7 @@ export function App({
                 onInlineCountChange={setInlineCount}
                 onRequestShowComments={() => setShowComments(true)}
                 readOnly={Boolean(diffSince)}
+                fullRefs={fullRefs}
               />
             </Suspense>
           ) : (

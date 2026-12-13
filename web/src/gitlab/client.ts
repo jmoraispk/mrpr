@@ -181,6 +181,17 @@ export class GitLabClient {
     return (await response.json()) as T
   }
 
+  /** A GET whose answer is text, such as a file's raw content. */
+  async requestText(path: string, options: RequestOptions = {}): Promise<string> {
+    const { response, credential } = await this.send(
+      'GET',
+      this.url(path, options.params),
+      options,
+    )
+    await GitLabClient.raiseForError(response, credential)
+    return response.text()
+  }
+
   async paginate<T>(path: string, signal?: AbortSignal): Promise<T[]> {
     const results: T[] = []
     let page = 1
