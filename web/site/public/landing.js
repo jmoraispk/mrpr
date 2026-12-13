@@ -1,4 +1,4 @@
-// The landing page's only script: theme toggle and feature tabs. It is a
+// The landing page's only script: theme toggle and the features tour. It is a
 // file, not inline, so the page's policy can allow our own scripts and
 // nothing else.
 (function(){
@@ -7,30 +7,50 @@
   setTheme(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
   btn.addEventListener('click',function(){setTheme(page.getAttribute('data-theme')==='dark'?'light':'dark');});
 
-  var tabs=[].slice.call(document.querySelectorAll('[data-tab]'));
-  function show(id){
-    document.querySelectorAll('[data-pane]').forEach(function(p){p.style.display=p.dataset.pane===id?'flex':'none';});
-    tabs.forEach(function(x){var on=x.dataset.tab===id;x.style.background=on?'var(--ink)':'transparent';x.style.color=on?'var(--paper)':'var(--ink)';x.style.borderColor=on?'var(--ink)':'var(--line)';x.setAttribute('aria-pressed',on?'true':'false');});
-  }
-  function fill(tab,share){var f=tab.querySelector('.tab-fill');if(f)f.style.width=(share*100)+'%';}
+  // The features mock explains itself. Each feature in turn outlines its
+  // part of the mock, with a see-through callout beside it whose bar fills
+  // until the next one. Pointing at a part shows that one and holds the tour;
+  // it goes on when the pointer leaves.
+  var app=document.querySelector('.px-app'), callout=app&&app.querySelector('.px-callout');
+  if(!app||!callout)return;
+  var parts=[].slice.call(app.querySelectorAll('[data-spot]')).sort(function(a,b){return a.dataset.spot-b.dataset.spot;});
+  var bar=callout.querySelector('.px-bar');
+  var STEP=4500, at=0, spent=0, last=0, inView=false, held=false;
+  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Autoplay: each feature in turn (four seconds), a fill growing across its tab, then the
-  // next, and after the last one Tabs again. It runs only while the features
-  // are on screen, so Tabs is the first one seen. A click or a key inside the
-  // features holds it for a while; then it goes on from the tab on show.
-  var STEP=4000, IDLE=8000, at=0, spent=0, last=0, inView=false, heldUntil=0;
-  var section=document.getElementById('features');
-  function hold(){heldUntil=performance.now()+IDLE;spent=0;tabs.forEach(function(t){fill(t,0);});}
-  tabs.forEach(function(b,i){b.addEventListener('click',function(){at=i;show(b.dataset.tab);});});
-  if(section){section.addEventListener('pointerdown',hold);section.addEventListener('keydown',hold);}
-  if(!section||!tabs.length||!window.IntersectionObserver||!window.requestAnimationFrame||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;
-  new IntersectionObserver(function(entries){inView=entries[0].isIntersecting;},{rootMargin:'0px 0px -40% 0px'}).observe(section);
+  function show(n){
+    at=n;
+    var target=parts[n];
+    parts.forEach(function(t){t.classList.toggle('is-lit',t===target);});
+    callout.querySelector('b').textContent=target.dataset.title;
+    callout.querySelector('span').textContent=target.dataset.text;
+    bar.style.width='0';
+    // Beside the part when there is room on its right, else under it, else inside its bottom edge.
+    var box=app.getBoundingClientRect(), r=target.getBoundingClientRect(), w=callout.offsetWidth, h=callout.offsetHeight;
+    var left=r.right-box.left+10, top=r.top-box.top;
+    if(left+w>box.width-8){left=r.left-box.left+12;top=r.bottom-box.top+8;}
+    if(top+h>box.height-8)top=r.bottom-box.top-h-10;
+    callout.style.left=Math.max(8,Math.min(left,box.width-w-8))+'px';
+    callout.style.top=Math.max(8,top)+'px';
+    callout.classList.add('is-on');
+  }
+  parts.forEach(function(t,i){
+    t.addEventListener('mouseenter',function(){held=true;spent=0;show(i);});
+    t.addEventListener('mouseleave',function(){held=false;});
+  });
+  window.addEventListener('resize',function(){show(at);});
+  // Fonts change the layout after the first paint: place the callout again.
+  window.addEventListener('load',function(){show(at);});
+  if(document.fonts)document.fonts.ready.then(function(){show(at);});
+  show(0);
+  if(still||!window.IntersectionObserver)return;
+  new IntersectionObserver(function(e){inView=e[0].isIntersecting;},{threshold:0.5}).observe(app);
   function frame(now){
     var dt=last?now-last:0;last=now;
-    if(inView&&now>=heldUntil&&!document.hidden){
+    if(inView&&!held&&!document.hidden){
       spent+=Math.min(dt,1000);
-      if(spent>=STEP){fill(tabs[at],0);spent=0;at=(at+1)%tabs.length;show(tabs[at].dataset.tab);}
-      fill(tabs[at],spent/STEP);
+      if(spent>=STEP){spent=0;show((at+1)%parts.length);}
+      bar.style.width=(spent/STEP*100)+'%';
     }
     requestAnimationFrame(frame);
   }
