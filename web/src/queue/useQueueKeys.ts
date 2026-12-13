@@ -5,6 +5,9 @@ export interface QueueKeyHandlers {
   open(): void
   approve(): void
   reply(): void
+  /** c: a comment on the MR. */
+  comment(): void
+  /** x: a comment that requests changes. */
   changes(): void
   nudge(): void
   snooze(): void
@@ -74,6 +77,7 @@ export function useQueueKeys(handlers: QueueKeyHandlers, enabled = true): void {
         o: () => h.open(),
         a: () => h.approve(),
         r: () => h.reply(),
+        c: () => h.comment(),
         x: () => h.changes(),
         n: () => h.nudge(),
         s: () => h.snooze(),

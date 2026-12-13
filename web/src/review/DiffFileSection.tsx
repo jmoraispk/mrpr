@@ -731,6 +731,8 @@ export function DiffFileSection({
             <div className="line-discussions">
               {data.map(({ discussion, range }) => (
                 <DiscussionThread
+                  variant="chat"
+                  heading
                   discussion={discussion}
                   key={discussion.id}
                   rangeLabel={

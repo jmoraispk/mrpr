@@ -21,13 +21,27 @@
 
 /* The header: title, who wants to merge what, and the actions. */
 .mr-header { padding-bottom: 4px; }
-.mr-head-controls { float: right; display: flex; gap: 6px; }
-.mr-head-controls a { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-2); font-size: 13px; text-decoration: none; }
+.mr-head-controls { float: right; display: flex; gap: 6px; margin-left: 12px; }
+/* Icon buttons: GitLab, full screen, close. Their names are in aria-label and title. */
+.mr-head-controls button { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink-2); font-size: 15px; cursor: pointer; }
+.mr-head-controls button:hover { border-color: var(--accent); color: var(--accent); }
+.mr-head-controls a { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-2); font-size: 15px; text-decoration: none; }
+.mr-head-controls a:hover { border-color: var(--accent); color: var(--accent); }
 .mr-draft { margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: var(--soft); color: var(--ink-2); font-size: 12px; font-weight: 500; vertical-align: middle; }
 .mr-draft.is-merged { background: var(--ok-bg); color: var(--ok-ink); }
 .mr-meta { margin: 4px 0 8px; color: var(--muted); font-size: 13px; }
 .mr-meta code { padding: 1px 5px; border-radius: 5px; background: var(--soft); font: 12px var(--font-mono); }
 .mr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mr-actions button { display: inline-flex; align-items: center; gap: 7px; }
+.mr-actions .q-icon { font-size: 13px; }
+/* Phone: one row of actions; Approve keeps its word, the rest are icons with names for screen readers and tooltips. */
+@media (max-width: 560px) {
+  .mr-actions { flex-wrap: nowrap; }
+  .mr-actions button { padding: 7px 11px; }
+  .mr-action-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mr-meta { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .mr-head-controls .mr-full-toggle { display: none; }
+}
 .mr-compose { max-width: 640px; }
 .mr-compose:not(:empty) { margin-top: 10px; }
 
@@ -53,6 +67,11 @@
 .mr-event.is-new, .mr-thread.is-new { background: var(--hl); }
 .mr-thread { margin: 8px 0; border: 1px solid var(--line-2); border-radius: 10px; }
 .mr-thread.is-yours { border-color: var(--accent); }
+/* Unread: someone wrote since you last looked or clicked in it. */
+.mr-thread.is-unread { box-shadow: inset 3px 0 0 var(--accent); }
+.mr-unread-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+.mr-divider.is-earlier { color: var(--muted); }
+.mr-divider.is-earlier::before, .mr-divider.is-earlier::after { background: var(--line-2); opacity: 1; }
 .mr-thread.is-focused { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
 .mr-thread-head { margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--line-3); color: var(--muted); font: 12px var(--font-mono); }
 .mr-thread-head a { color: var(--link); }
@@ -119,6 +138,7 @@
 .app-shell.is-embedded .heading-copy { display: none; }
 
 /* Activity threads as a chat: the opener on the left, replies on the right. */
+.line-discussions .discussion-thread.is-chat .thread-notes,
 .mr-thread .discussion-thread.is-chat .thread-notes { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; }
 /* The code view's .thread-note rules (a grid, borders, block names) load later: outrank them. */
 .discussion-thread.is-chat .thread-note.chat-note { display: flex; gap: 8px; align-items: flex-start; max-width: 80%; padding: 0; border-top: 0; }
@@ -140,7 +160,9 @@
 .chat-note.is-reply .note-fold { align-self: flex-end; }
 /* The folded reply: one line of actions instead of an open box. */
 .thread-actions.is-folded { justify-content: flex-start; padding: 0 14px 12px; }
-.thread-actions .reply-open { flex: 1; text-align: left; }
+.thread-actions .reply-open { flex: 1; padding: 7px 10px; border-radius: 8px; font: 13px var(--font-body); text-align: left; }
+.thread-actions.is-folded button:not(.reply-open) { padding: 7px 10px; border-radius: 8px; font: 13px var(--font-body); }
+.thread-heading.is-slim { display: flex; justify-content: flex-end; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line-3); }
 /* Only people: first in the panel, it is the filter most reached for. */
 .mr-only-people { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--line-3); border-radius: 8px; cursor: pointer; }
 .mr-only-people input { margin-top: 3px; accent-color: var(--accent); }

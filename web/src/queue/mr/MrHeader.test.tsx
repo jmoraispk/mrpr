@@ -146,7 +146,7 @@ test('the header says who wants to merge what, and links to GitLab', () => {
   expect(screen.getByText(/wants to merge/)).toHaveTextContent(
     'g/p !1 · Ana Lima wants to merge retry-budget → main',
   )
-  expect(screen.getByRole('link', { name: 'Open in GitLab ↗' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Open in GitLab' })).toHaveAttribute(
     'href',
     'https://h/g/p/-/merge_requests/1',
   )
@@ -157,12 +157,18 @@ test('the header says who wants to merge what, and links to GitLab', () => {
   expect(screen.getByRole('link', { name: 'Close' })).toHaveAttribute('href', '#/')
 })
 
-test('request changes opens a composer tagging the author, and posts it', async () => {
+test('Comment posts a plain comment; ticking Request changes starts it with the author tag', async () => {
   const user = userEvent.setup()
   show(row())
-  await user.click(screen.getByRole('button', { name: 'Request changes' }))
-  const box = await liveBox('Request changes')
-  expect(richEditor(box).getText()).toBe('@ana Requesting changes: ')
+  await user.click(screen.getByRole('button', { name: 'Comment' }))
+  let box = await liveBox('Comment')
+  await typeRich(box, 'looks good')
+  await user.click(screen.getByRole('button', { name: 'Post' }))
+  expect(transport.postComment).toHaveBeenLastCalledWith('looks good')
+  await user.click(screen.getByRole('button', { name: 'Comment' }))
+  box = await liveBox('Comment')
+  await user.click(screen.getByRole('checkbox', { name: /Request changes/ }))
+  expect(screen.getByText(/starts with “@ana Requesting changes:”/)).toBeInTheDocument()
   await typeRich(box, 'add the invoice ID to the error')
   expect(screen.getByText('Signed — via Mr. PR')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Post' }))
@@ -175,11 +181,11 @@ test('a failed post keeps the text and says so', async () => {
   const user = userEvent.setup()
   transport.postComment.mockRejectedValueOnce(new Error('500'))
   show(row())
-  await user.click(screen.getByRole('button', { name: 'Request changes' }))
-  const box = await typeRich(await liveBox('Request changes'), 'x')
+  await user.click(screen.getByRole('button', { name: 'Comment' }))
+  const box = await typeRich(await liveBox('Comment'), 'x')
   await user.click(screen.getByRole('button', { name: 'Post' }))
   expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't post it")
-  expect(richEditor(box).getText()).toBe('@ana Requesting changes: x')
+  expect(richEditor(box).getText()).toBe('x')
 })
 
 test('nudge appears on waiting rows and tags the reviewers still waiting', async () => {
@@ -225,23 +231,27 @@ test('approve and snooze are handed to the queue, which can undo them', async ()
   expect(onSnooze).toHaveBeenCalledOnce()
 })
 
-test('a key request runs once: x opens request changes', async () => {
+test('a key request runs once: x opens the comment box with Request changes ticked', async () => {
   const handled = vi.fn()
   render(header(row(), OVERVIEW, 'changes', handled))
-  expect(richEditor(await liveBox('Request changes')).getText()).toBe('@ana Requesting changes: ')
+  await liveBox('Comment')
+  expect(screen.getByRole('checkbox', { name: /Request changes/ })).toBeChecked()
   expect(handled).toHaveBeenCalledOnce()
 })
 
 test('without a queue row the header still works from the overview alone', () => {
   show(null)
   expect(screen.getByRole('heading', { name: 'Retry budget' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Request changes' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Comment' })).toBeEnabled()
   expect(screen.queryByRole('button', { name: 'Snooze' })).toBeNull()
 })
 
-test('with neither facts nor an overview, there is nobody to request changes from', () => {
+test('with neither facts nor an overview, a comment cannot request changes from anyone', async () => {
+  const user = userEvent.setup()
   show(row({ mr: null }), null)
-  expect(screen.getByRole('button', { name: 'Request changes' })).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: 'Comment' }))
+  await liveBox('Comment')
+  expect(screen.queryByRole('checkbox', { name: /Request changes/ })).toBeNull()
 })
 
 test('r finds the thread waiting on you from the MR itself, even once the inbox is read', async () => {
@@ -332,7 +342,7 @@ test('Approve shows while who you are is unknown', () => {
 test('a merged MR offers no Approve, Request changes or Nudge', () => {
   show(row({ tags: [{ kind: 'waiting-on-others', days: 1 }] }), { ...OVERVIEW, state: 'merged' } as MrOverview)
   expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Request changes' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Comment' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Nudge' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Snooze' })).toBeInTheDocument()
 })

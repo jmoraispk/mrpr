@@ -40,6 +40,9 @@ export function ActivityList({
   onReplied,
   focusNoteId = null,
   expanded = EMPTY,
+  unread = EMPTY,
+  pinned = EMPTY,
+  onRead,
 }: {
   activity: Activity
   target: ReviewTarget
@@ -49,6 +52,12 @@ export function ActivityList({
   focusNoteId?: number | null
   /** Threads shown in full even when resolved: the one being replied in, or linked to. */
   expanded?: ReadonlySet<string>
+  /** Threads with words from others you have not opened. */
+  unread?: ReadonlySet<string>
+  /** Threads listed first this visit: the unread ones as the MR opened. */
+  pinned?: ReadonlySet<string>
+  /** A click or focus in a thread reads it. */
+  onRead?: (discussionId: string) => void
 }) {
   const queryClient = useQueryClient()
   // A reply or resolve shows in its own thread at once; only the list is read
@@ -85,16 +94,36 @@ export function ActivityList({
   }, [focusedId])
 
   const hidden = hiddenSentence(activity.hidden)
+  // Unread first, then everything else in time order with its own divider.
+  const isPinned = (item: (typeof activity.items)[number]) =>
+    item.kind === 'thread' && pinned.has(item.discussion.id)
+  const top = activity.items.filter(isPinned)
+  const rest = activity.items.filter((item) => !isPinned(item))
+  const ordered = [...top, ...rest]
+  const restDivider = rest.findIndex((item) => item.isNew)
+  // Under "Everything else" the divider only marks where new starts partway down.
+  const dividerAt = top.length
+    ? restDivider > 0
+      ? top.length + restDivider
+      : null
+    : activity.dividerBefore
   return (
     <div className="mr-activity-list">
       {activity.items.length === 0 ? (
         <p className="q-empty">Nothing to show with these settings.</p>
       ) : null}
-      {activity.items.map((item, index) => {
+      {ordered.map((item, index) => {
         const first = item.kind === 'thread' ? firstNote(item.discussion) : undefined
+        const isUnreadThread = item.kind === 'thread' && unread.has(item.discussion.id)
         return (
           <div key={item.kind === 'thread' ? item.discussion.id : `e${item.note.id}`}>
-            {index === activity.dividerBefore ? (
+            {top.length && index === 0 ? (
+              <div className="mr-divider is-unread">Unread · {top.length}</div>
+            ) : null}
+            {top.length && index === top.length ? (
+              <div className="mr-divider is-earlier">Everything else</div>
+            ) : null}
+            {index === dividerAt ? (
               <div className="mr-divider">New since last review</div>
             ) : null}
             {item.kind === 'event' ? (
@@ -106,9 +135,12 @@ export function ActivityList({
               <div
                 className={`mr-thread${item.you ? ' is-yours' : ''}${item.isNew ? ' is-new' : ''}${
                   item.discussion.id === focusedId ? ' is-focused' : ''
-                }`}
+                }${isUnreadThread ? ' is-unread' : ''}`}
+                onPointerDownCapture={() => isUnreadThread && onRead?.(item.discussion.id)}
+                onFocusCapture={() => isUnreadThread && onRead?.(item.discussion.id)}
               >
                 <p className="mr-thread-head">
+                  {isUnreadThread ? <span className="mr-unread-dot" aria-label="Unread" /> : null}
                   {first?.position ? (
                     // An inline thread links to its line in Changes.
                     <a href={reviewHash(target, { tab: 'changes', noteId: first.id })}>

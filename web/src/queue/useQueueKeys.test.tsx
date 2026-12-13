@@ -17,6 +17,7 @@ function handlers() {
     search: vi.fn(),
     sidebar: vi.fn(),
     help: vi.fn(),
+    comment: vi.fn(),
     close: vi.fn(),
     full: vi.fn(),
   }

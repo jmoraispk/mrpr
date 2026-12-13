@@ -24,6 +24,8 @@ interface DiscussionThreadProps {
   variant?: 'default' | 'chat'
   /** Start with the reply box focused (a reply asked for from the MR header). */
   autoFocusReply?: boolean
+  /** A chat thread standing alone (in the code): a slim line with its range and state. */
+  heading?: boolean
 }
 
 /** Taller than this, a chat bubble folds to it with Show more. */
@@ -74,6 +76,7 @@ export function DiscussionThread({
   onChanged,
   variant = 'default',
   autoFocusReply = false,
+  heading = false,
 }: DiscussionThreadProps) {
   const chat = variant === 'chat'
   const queryClient = useQueryClient()
@@ -180,6 +183,17 @@ export function DiscussionThread({
       data-discussion-id={current.id}
       tabIndex={-1}
     >
+      {/* Open is the usual state and Resolve already says it, so the strip shows only for a range or a resolved thread. */}
+      {chat && heading && (rangeLabel || (resolvableNote && isResolved)) ? (
+        <header className="thread-heading is-slim">
+          {rangeLabel ? <span className="discussion-range-label">{rangeLabel}</span> : null}
+          {resolvableNote ? (
+            <span className={`resolution-state ${isResolved ? 'is-resolved' : ''}`}>
+              {isResolved ? 'Resolved' : 'Open'}
+            </span>
+          ) : null}
+        </header>
+      ) : null}
       {chat ? null : (
         // In Activity the line above the thread says where it is and whether it is open.
         <header className="thread-heading">
