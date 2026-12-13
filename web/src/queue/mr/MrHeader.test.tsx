@@ -287,6 +287,12 @@ test('the header shows the row’s tags', () => {
   expect(screen.getByText('Waiting on you')).toBeInTheDocument()
 })
 
+test('the header leaves out Blocking, which only ranks the list', () => {
+  show(row({ tags: [{ kind: 'blocking', people: 1 }, { kind: 'waiting-on-you' }] }))
+  expect(screen.queryByText(/Blocking/)).not.toBeInTheDocument()
+  expect(screen.getByText('Waiting on you')).toBeInTheDocument()
+})
+
 test('the header says when the MR opened and changed in short form, with the full time on hover', () => {
   show(row())
   const meta = document.querySelector('.mr-meta') as HTMLElement
