@@ -12,7 +12,10 @@ const KEYS: [string, string][] = [
   ['b or Ctrl+B', 'hide or show the sidebar'],
   ['Esc', 'leave full screen, or close the MR'],
   ['f', 'full screen'],
-  ['?', 'this help'],
+  ['. / ,', 'next / previous change'],
+  ['> / <', 'next / previous file'],
+  ['t', 'top of the file'],
+  ['h or ?', 'this help, and keys on the buttons'],
 ]
 
 export function KeyHelp({ open, onClose }: { open: boolean; onClose: () => void }) {

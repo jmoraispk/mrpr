@@ -14,6 +14,13 @@ import {
   mergeFetchedDiscussions,
 } from './review/discussionCache'
 import { focusThread, locateNote } from './review/noteFocus'
+import {
+  changeStarts,
+  flashRow,
+  stepChange,
+  type LineTarget,
+} from './review/changeNav'
+import { belongsToTarget } from './queue/useQueueKeys'
 import { useTransport } from './transport/context'
 
 const DiffStream = lazy(() =>
@@ -28,6 +35,20 @@ const GeneralDiscussionsPanel = lazy(() =>
 )
 
 type UpdateState = 'idle' | 'updating' | 'success' | 'error'
+
+type NavMove = 'next' | 'previous' | 'nextFile' | 'previousFile' | 'top'
+
+/**
+ * Keys that move through the diff. Comma and full stop sit unshifted on most
+ * layouts, and the angle brackets beside them (or on them) do the same per file.
+ */
+const NAV_KEYS: Record<string, NavMove> = {
+  '.': 'next',
+  ',': 'previous',
+  '>': 'nextFile',
+  '<': 'previousFile',
+  t: 'top',
+}
 
 export interface AppProps {
   /** Open with this note's thread in view, e.g. from the extension inbox. */
@@ -158,6 +179,27 @@ export function App({
     () => summarizeChanges(diffs.data ?? []),
     [diffs.data],
   )
+  // Where every change starts, per file, for the keys and buttons that step through them.
+  const starts = useMemo(
+    () => (diffs.data ?? []).map((file) => changeStarts(file.diff ?? '')),
+    [diffs.data],
+  )
+  const navigateRef = useRef<((move: NavMove) => void) | null>(null)
+  // A change the scroller could not bring up to the reading line (the end of
+  // the diff): the next step goes past it rather than landing on it again.
+  const stuckAt = useRef<{ row: HTMLElement; scrollTop: number } | null>(null)
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || belongsToTarget(event)) return
+      if (document.querySelector('dialog.q-modal[open]')) return
+      const move = NAV_KEYS[event.key]
+      if (!move || !navigateRef.current) return
+      event.preventDefault()
+      navigateRef.current(move)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const generalDiscussions = useMemo(
     () =>
       (discussions.data ?? []).filter((discussion) =>
@@ -238,6 +280,60 @@ export function App({
     Math.max(0, diffs.data.length - 1),
   )
   const activeFile = diffs.data[activeFileIndex]
+  const fileCount = diffs.data.length
+
+  function goToFile(index: number, line?: LineTarget) {
+    if (index !== activeFileIndex) setUpdateState('idle')
+    setRequestedFileIndex(index)
+    scrollNonce.current += 1
+    setScrollRequest({ index, nonce: scrollNonce.current, line })
+  }
+
+  function navigate(move: NavMove) {
+    const scroller = diffFocusRef.current
+    if (!scroller || !fileCount) return
+    if (move === 'nextFile' || move === 'previousFile') {
+      const index = activeFileIndex + (move === 'nextFile' ? 1 : -1)
+      if (index >= 0 && index < fileCount) goToFile(index)
+      return
+    }
+    if (move === 'top') {
+      // Inside a file: its top. At a file's top already: the top of the MR.
+      const section = scroller.querySelector<HTMLElement>(
+        `[data-stream-index="${activeFileIndex}"]`,
+      )
+      const gap = section
+        ? section.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+        : 0
+      if (gap < -4) goToFile(activeFileIndex)
+      else scroller.scrollTop = 0
+      return
+    }
+    const stuck =
+      stuckAt.current && stuckAt.current.scrollTop === scroller.scrollTop
+        ? stuckAt.current.row
+        : null
+    const step = stepChange(
+      move === 'next' ? 1 : -1,
+      starts,
+      activeFileIndex,
+      scroller,
+      move === 'next' ? stuck : null,
+    )
+    stuckAt.current = null
+    if (!step) return
+    if (step.kind === 'request') {
+      goToFile(step.index, step.line)
+      return
+    }
+    const before = scroller.scrollTop
+    scroller.scrollTop += step.by
+    if (Math.abs(scroller.scrollTop - before - step.by) > 2) {
+      stuckAt.current = { row: step.row, scrollTop: scroller.scrollTop }
+    }
+    flashRow(step.row)
+  }
+  navigateRef.current = navigate
   const threadCount = discussions.data?.length ?? 0
   const projectUrl = projectUrlFrom(mergeRequest.data.web_url)
 
@@ -379,12 +475,7 @@ export function App({
           <FileTree
             files={diffs.data}
             activeIndex={activeFileIndex}
-            onSelect={(index) => {
-              if (index !== activeFileIndex) setUpdateState('idle')
-              setRequestedFileIndex(index)
-              scrollNonce.current += 1
-              setScrollRequest({ index, nonce: scrollNonce.current })
-            }}
+            onSelect={(index) => goToFile(index)}
             onFocusDiff={() => diffFocusRef.current?.focus()}
           />
         </aside>
@@ -545,8 +636,54 @@ export function App({
             </section>
           )}
         </main>
+        {activeFile ? (
+          <nav className="diff-nav" aria-label="Move through the changes">
+            <button
+              type="button"
+              data-key="t"
+              aria-label="Top of the file"
+              title="Top of the file (t)"
+              onClick={() => navigate('top')}
+            >
+              <NavIcon d="M6 5h12M12 19V9m-5 5 5-5 5 5" />
+            </button>
+            <button
+              type="button"
+              data-key=","
+              aria-label="Previous change"
+              title="Previous change (,)"
+              onClick={() => navigate('previous')}
+            >
+              <NavIcon d="m6 15 6-6 6 6" />
+            </button>
+            <button
+              type="button"
+              data-key="."
+              aria-label="Next change"
+              title="Next change (.)"
+              onClick={() => navigate('next')}
+            >
+              <NavIcon d="m6 9 6 6 6-6" />
+            </button>
+          </nav>
+        ) : null}
       </div>
     </div>
+  )
+}
+
+function NavIcon({ d }: { d: string }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d={d}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }
 

@@ -9,6 +9,7 @@ import {
 } from 'react'
 
 import type { DiffFile, Discussion } from '../api/types'
+import { findLineRow, flashRow, NAV_MARGIN_PX, type LineTarget } from './changeNav'
 import { DiffFileSection } from './DiffFileSection'
 import { toDiffData } from './diffAdapter'
 import { estimateSectionHeight } from './diffMetrics'
@@ -36,6 +37,8 @@ export interface ScrollRequest {
   nonce: number
   /** Land on this thread inside the file rather than on the file's header. */
   discussionId?: string
+  /** Land on this line inside the file: the change the reader stepped to. */
+  line?: LineTarget
 }
 
 export interface DiffStreamProps {
@@ -140,10 +143,12 @@ export function DiffStream({
     // they mount, so converge on a time budget rather than a frame count.
     let frame = 0
     let elapsed = 0
-    // A thread target keeps going until its thread exists: the section mounts
-    // before its diff is built, and stopping at the header would leave the
-    // thread below the fold.
-    const BUDGET_MS = scrollRequest.discussionId ? 4_000 : 1_500
+    // A thread or line target keeps going until its row exists: the section
+    // mounts before its diff is built, and stopping at the header would leave
+    // the row below the fold.
+    const inside = Boolean(scrollRequest.discussionId || scrollRequest.line)
+    const BUDGET_MS = inside ? 4_000 : 1_500
+    let flashed = false
     const correct = () => {
       elapsed += 16
       const scroller = scrollRef.current
@@ -159,12 +164,20 @@ export function DiffStream({
                 element.dataset.discussionId === scrollRequest.discussionId,
             )
           : undefined
-        const anchor = thread ?? section
+        const line =
+          scrollRequest.line && section.querySelector('[data-diff-ready="true"]')
+            ? findLineRow(section, scrollRequest.line)
+            : null
+        const anchor = thread ?? line ?? section
         const gap =
           anchor.getBoundingClientRect().top -
           scroller.getBoundingClientRect().top -
-          (thread ? THREAD_MARGIN_PX : 0)
-        if (Math.abs(gap) <= 1 && (thread || !scrollRequest.discussionId)) return
+          (thread ? THREAD_MARGIN_PX : line ? NAV_MARGIN_PX : 0)
+        if (line && !flashed) {
+          flashed = true
+          flashRow(line)
+        }
+        if (Math.abs(gap) <= 1 && (thread || line || !inside)) return
         scroller.scrollTop += gap
       } else {
         scroll()
