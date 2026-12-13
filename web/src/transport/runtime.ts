@@ -35,6 +35,7 @@ const RETRYABLE: ReadonlySet<ReviewOp> = new Set<ReviewOp>([
   'getMergeRequest',
   'getDiffs',
   'getDiffsBetween',
+  'getFile',
   'getDiscussions',
   'setResolved',
   // Approving twice lands on the same state. postComment is never here: a
@@ -123,6 +124,7 @@ export function createRuntimeTransport(target: ReviewTarget): MrprTransport {
     getDiffsSince: (from: string) => send<DiffFile[]>('getDiffsSince', target, { from }),
     getDiffsBetween: (from: string, to: string) =>
       send<DiffFile[]>('getDiffsBetween', target, { from, to }),
+    getFile: (path: string, ref: string) => send<string>('getFile', target, { path, ref }),
     commitsSince: (sha: string) => send<number>('commitsSince', target, { sha }),
     getOverview: () => send<MrOverview>('getOverview', target),
     rebase: () => send<null>('rebase', target).then(() => undefined),

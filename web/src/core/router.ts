@@ -1,5 +1,6 @@
 import type { MrprConfig } from '../api/types'
 import { getDiffs, getMergeRequest } from '../gitlab/diffs'
+import { getFileAt } from '../gitlab/files'
 import {
   createInline,
   getDiscussions,
@@ -147,6 +148,10 @@ async function runReview(
     case 'getDiffsBetween': {
       const { from, to } = payload as { from: string; to: string }
       return diffsSince(client, project, from, to)
+    }
+    case 'getFile': {
+      const { path, ref } = payload as { path: string; ref: string }
+      return getFileAt(client, project, path, ref)
     }
     case 'getOverview':
       return fetchMrOverview(client, project, iid)

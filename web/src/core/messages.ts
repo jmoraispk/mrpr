@@ -13,6 +13,7 @@ export type ReviewOp =
   | 'postComment'
   | 'getDiffsSince'
   | 'getDiffsBetween'
+  | 'getFile'
   | 'commitsSince'
   | 'getOverview'
   | 'rebase'

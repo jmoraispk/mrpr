@@ -883,6 +883,39 @@ a:focus-visible {
   min-width: 0;
 }
 
+.diff-header .diff-header-actions {
+  flex: none;
+}
+
+.diff-full-toggle {
+  padding: 4px 9px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.diff-full-toggle:hover,
+.diff-full-toggle[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.diff-full-toggle:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.diff-full-error {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
 .diff-header strong {
   min-width: 0;
   overflow: hidden;
