@@ -14,11 +14,11 @@
   }
   function fill(tab,share){var f=tab.querySelector('.tab-fill');if(f)f.style.width=(share*100)+'%';}
 
-  // Autoplay: each feature in turn, a fill growing across its tab, then the
+  // Autoplay: each feature in turn (four seconds), a fill growing across its tab, then the
   // next, and after the last one Tabs again. It runs only while the features
   // are on screen, so Tabs is the first one seen. A click or a key inside the
   // features holds it for a while; then it goes on from the tab on show.
-  var STEP=3000, IDLE=8000, at=0, spent=0, last=0, inView=false, heldUntil=0;
+  var STEP=4000, IDLE=8000, at=0, spent=0, last=0, inView=false, heldUntil=0;
   var section=document.getElementById('features');
   function hold(){heldUntil=performance.now()+IDLE;spent=0;tabs.forEach(function(t){fill(t,0);});}
   tabs.forEach(function(b,i){b.addEventListener('click',function(){at=i;show(b.dataset.tab);});});
