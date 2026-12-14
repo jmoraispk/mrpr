@@ -149,7 +149,13 @@ export function MrOverviewView({
           />
         </section>
       </div>
-      <ActivityPanel stats={stats} lookKey={lookKey} person={person} onPerson={setPerson} />
+      <ActivityPanel
+        author={overview.author}
+        stats={stats}
+        lookKey={lookKey}
+        person={person}
+        onPerson={setPerson}
+      />
     </div>
   )
 }

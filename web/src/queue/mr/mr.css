@@ -31,6 +31,12 @@
 .mr-draft.is-merged { background: var(--ok-bg); color: var(--ok-ink); }
 .mr-meta { margin: 4px 0 8px; color: var(--muted); font-size: 13px; }
 .mr-meta code { padding: 1px 5px; border-radius: 5px; background: var(--soft); font: 12px var(--font-mono); }
+.mr-meta .mr-iid { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.mr-meta .mr-iid:hover { color: var(--accent); }
+/* The times keep together: a line too narrow moves them, then the branches, to the next. */
+.mr-times { white-space: nowrap; }
+.mr-author { margin: 0; cursor: default; }
+.mr-author:hover { background: none; }
 .mr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .mr-actions button { display: inline-flex; align-items: center; gap: 7px; }
 .mr-actions .q-icon { font-size: 13px; }

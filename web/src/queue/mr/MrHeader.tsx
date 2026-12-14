@@ -5,6 +5,10 @@ import type { MrOverview } from '../../gitlab/mrOverview'
 import { createRuntimeTransport } from '../../transport/runtime'
 import type { ReviewTarget } from '../../transport/types'
 import { TagList } from '../TagList'
+import type { TagKind } from '../tags'
+
+/** Tags that only order the list: the open MR's header leaves them out. */
+const LIST_ONLY = new Set<TagKind>(['blocking', 'waiting-on-you', 'quick-win'])
 import { nudgeText, requestChangesText } from '../commentText'
 import { Composer } from '../Composer'
 import type { QueueRow } from '../model'
@@ -79,7 +83,6 @@ export function MrHeader({
   const [mode, setMode] = useState<Mode>(null)
   const title = overview?.title ?? row?.title ?? `!${target.iid}`
   const author = overview?.author?.username ?? row?.mr?.author.username ?? null
-  const authorName = overview?.author?.name ?? row?.mr?.author.name ?? null
   // Like GitLab: no Approve on your own MR. Unknown (no username yet) shows it.
   const isMine = Boolean(me) && author === me
   // A merged MR takes no more reviews.
@@ -168,19 +171,31 @@ export function MrHeader({
           <span className="mr-draft is-merged">Merged</span>
         ) : null}
       </h2>
+      {/* The MR, its branches, its times: the repository is in the list, the author beside Activity. */}
       <p className="mr-meta">
-        {target.project} !{target.iid}
-        {authorName && overview ? (
+        {overview?.webUrl || row?.webUrl ? (
+          <a className="mr-iid" href={overview?.webUrl || row?.webUrl} target="_blank" rel="noreferrer">
+            !{target.iid}
+          </a>
+        ) : (
+          `!${target.iid}`
+        )}
+        {overview ? (
           <>
             {' · '}
-            {authorName} wants to merge <code>{overview.sourceBranch}</code> →{' '}
-            <code>{overview.targetBranch}</code>
-            {' · '}opened <When iso={overview.createdAt} /> · updated <When iso={overview.updatedAt} />
+            <span className="mr-branches">
+              <code>{overview.sourceBranch}</code> → <code>{overview.targetBranch}</code>
+            </span>
+            {' · '}
+            <span className="mr-times">
+              opened <When iso={overview.createdAt} /> · updated <When iso={overview.updatedAt} />
+            </span>
           </>
         ) : null}
       </p>
-      {/* Blocking says why the MR sits high in the list; once it is open, the reviewers line says it. */}
-      {row ? <TagList tags={row.tags.filter((tag) => tag.kind !== 'blocking')} /> : null}
+      {/* Tags say what the screen does not: Blocking, Waiting on you and Quick win only rank the
+          list, and the reviewers line already shows your review is due. */}
+      {row ? <TagList tags={row.tags.filter((tag) => !LIST_ONLY.has(tag.kind))} /> : null}
       {overview ? <DetailsStrip overview={overview} host={target.hostId} me={me} rebase={rebase} /> : null}
       <div className="mr-actions">
         {isMine || merged ? null : (

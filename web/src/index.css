@@ -834,6 +834,10 @@ a:focus-visible {
   font-size: 10px;
 }
 
+.wrap-toggle[aria-pressed='true'] {
+  color: var(--ink);
+}
+
 .view-control button.is-selected {
   background: var(--panel-soft);
   color: var(--ink);

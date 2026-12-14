@@ -8,6 +8,7 @@ import { diffStats, diffStatsLabel } from './review/diffStats'
 import { projectUrlFrom } from './review/projectUrl'
 import { useRailSlot } from './review/railSlot'
 import type { ScrollRequest } from './review/DiffStream'
+import { storedWrap } from './review/diffWrap'
 import { MODE_KEY, ReviewToolbar } from './review/ReviewToolbar'
 import { summarizeChanges } from './review/changeSummary'
 import type { DiffMode } from './review/diffWorkerClient'
@@ -94,6 +95,7 @@ export function App({
   const [mode, setMode] = useState<DiffMode>(() =>
     localStorage.getItem(MODE_KEY) === 'split' ? 'split' : 'unified',
   )
+  const [wrap, setWrap] = useState(storedWrap)
   const [showComments, setShowComments] = useState(showCommentsInitially)
   const [inlineCount, setInlineCount] = useState(0)
   const [showGeneralDiscussions, setShowGeneralDiscussions] =
@@ -611,6 +613,8 @@ export function App({
                 onToggleComments={() =>
                   setShowComments((visible) => !visible)
                 }
+                wrap={wrap}
+                onWrapChange={setWrap}
               />
             </div>
           </section>
@@ -649,6 +653,7 @@ export function App({
                 discussions={codeDiscussions}
                 files={diffs.data}
                 mode={mode}
+                wrap={wrap}
                 scrollRef={diffFocusRef}
                 scrollRequest={scrollRequest}
                 showComments={showComments}

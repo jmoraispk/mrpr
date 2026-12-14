@@ -14,11 +14,14 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 
 /** Beside the threads: how busy the MR is, who commented (click to see only theirs), and what Activity shows. */
 export function ActivityPanel({
+  author,
   stats,
   lookKey,
   person,
   onPerson,
 }: {
+  /** Who opened the MR: named here, not in the header. */
+  author: { name: string; username: string } | null
   stats: {
     comments: number
     unresolved: number
@@ -52,6 +55,17 @@ export function ActivityPanel({
           </small>
         </span>
       </label>
+      {author ? (
+        <section>
+          <h3>Author</h3>
+          <p className="mr-person mr-author">
+            <span className="mr-initial" aria-hidden="true">
+              {author.name.slice(0, 1)}
+            </span>
+            <span className="mr-person-name">{author.name}</span>
+          </p>
+        </section>
+      ) : null}
       {stats.people.length ? (
         <section>
           <h3>People</h3>

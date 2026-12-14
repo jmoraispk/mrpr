@@ -47,6 +47,8 @@ export interface DiffStreamProps {
   activeIndex: number
   /** Owned by the app so the review controls can sit in the header. */
   mode: DiffMode
+  /** Long lines wrap (the default) or scroll sideways. */
+  wrap?: boolean
   showComments: boolean
   scrollRequest?: ScrollRequest | null
   onActiveIndexChange: (index: number) => void
@@ -64,6 +66,7 @@ export function DiffStream({
   discussions = [],
   activeIndex,
   mode,
+  wrap = true,
   showComments,
   scrollRequest = null,
   onActiveIndexChange,
@@ -332,6 +335,7 @@ export function DiffStream({
                   discussions={discussions}
                   file={file}
                   mode={mode}
+                  wrap={wrap}
                   reservedHeight={estimates[item.index]}
                   showComments={showComments}
                   theme={theme}

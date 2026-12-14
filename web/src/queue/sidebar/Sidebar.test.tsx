@@ -162,6 +162,8 @@ test('a row: its title, then number, author, size and a short time; no labels', 
   expect(row.querySelector('time')).toHaveAttribute('dateTime', '2026-10-11T10:00:00Z')
   expect(row.querySelector('time')?.textContent).not.toMatch(/ago/)
   expect(row.querySelector('.q-tag')).toBeNull()
+  // data-key is for keyboard keys, shown on h; a row's id is not one.
+  expect(row).not.toHaveAttribute('data-key')
   expect(within(row).queryByText(/Waiting on you|Quick win|Blocking/)).toBeNull()
 })
 

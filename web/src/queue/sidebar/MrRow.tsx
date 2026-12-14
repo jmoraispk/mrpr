@@ -49,7 +49,7 @@ export function MrRow({
       }${row.done ? ' is-done' : ''}${stack?.depth ? ' is-stacked' : ''}`}
       style={stack?.depth ? ({ '--stack-depth': Math.min(stack.depth, 4) } as CSSProperties) : undefined}
       aria-current={current ? 'true' : undefined}
-      data-key={row.key}
+      data-row={row.key}
       onClick={onOpen}
     >
       <div className="sb-title-line">
