@@ -13,6 +13,7 @@ import {
   TAB_LABELS,
   TABS,
   filterRows,
+  needsYouCount,
   rowShown,
   type RowGroup,
   type SidebarView,
@@ -61,6 +62,31 @@ export interface SidebarProps {
 }
 
 /** Every MR, grouped by repository, with the filters, sort and tag chips that order them. */
+/** The left column's top line, the same over the MR list and over an MR's files. */
+export function SidebarHead({
+  needsYou,
+  updatedAt,
+  refreshing,
+  onRefresh,
+}: {
+  needsYou: number
+  updatedAt: number
+  refreshing: boolean
+  onRefresh: () => void
+}) {
+  return (
+    <header className="sb-head">
+      <a className="q-brand" href="#/">
+        Mr. PR
+      </a>
+      <p className="sb-need">
+        {needsYou} need{needsYou === 1 ? 's' : ''} you
+      </p>
+      <RefreshButton updatedAt={updatedAt} refreshing={refreshing} onRefresh={onRefresh} />
+    </header>
+  )
+}
+
 export function Sidebar({
   rows,
   list,
@@ -103,8 +129,7 @@ export function Sidebar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchFocus])
 
-  const live = rows.filter((row) => !row.folded && !row.snoozed)
-  const needsYou = live.filter((row) => !row.done && row.attention === 'needs-you').length
+  const needsYou = needsYouCount(rows)
   const folded = rows.filter((row) => row.folded).length
   const snoozed = rows.filter((row) => row.snoozed && !row.folded).length
   // What the Active list would hold, both tabs, without a search.
@@ -189,15 +214,7 @@ export function Sidebar({
 
   return (
     <aside className="sb" aria-label="Merge requests">
-      <header className="sb-head">
-        <a className="q-brand" href="#/">
-          Mr. PR
-        </a>
-        <p className="sb-need">
-          {needsYou} need{needsYou === 1 ? 's' : ''} you
-        </p>
-        <RefreshButton updatedAt={updatedAt} refreshing={refreshing} onRefresh={onRefresh} />
-      </header>
+      <SidebarHead needsYou={needsYou} updatedAt={updatedAt} refreshing={refreshing} onRefresh={onRefresh} />
       <div className="sb-controls">
         <input
           ref={search}

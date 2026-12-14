@@ -312,6 +312,11 @@ a:focus-visible {
   min-height: 0;
 }
 
+/* In the queue, the rail sits in the left column (TreeColumn): the code takes the whole width. */
+.review-workspace.is-rail-docked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .file-rail {
   display: flex;
   min-height: 0;

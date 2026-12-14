@@ -7,6 +7,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
 import type { ReactNode } from 'react'
 
+import { RailSlot } from '../review/railSlot'
 import { TransportProvider } from '../transport/context'
 import { createHttpTransport } from './httpTransport'
 import type { MrprTransport } from '../transport/types'
@@ -32,6 +33,21 @@ test('renders merge request identity and files', async () => {
   ).toBeVisible()
   // Room for the 5 s wait above: the first render loads the chunk cold.
 }, 10_000)
+
+test('given the queue column as a slot, the file tree goes there and the code takes the width', async () => {
+  const slot = document.createElement('div')
+  document.body.append(slot)
+  render(
+    <RailSlot.Provider value={slot}>
+      <App />
+    </RailSlot.Provider>,
+    { wrapper: TestProviders },
+  )
+  expect(await screen.findByText('Improve parser errors')).toBeVisible()
+  await waitFor(() => expect(slot.querySelector('aside[aria-label="Changed files"]')).not.toBeNull())
+  expect(document.querySelector('.review-workspace')).toHaveClass('is-rail-docked')
+  slot.remove()
+})
 
 test('does not refetch review data on focus or reconnect', async () => {
   const calls = { mr: 0, diffs: 0, discussions: 0 }
