@@ -112,7 +112,10 @@ export function MrGroup({
             </span>
             <span className="sb-group-name">{group.name}</span>
             {group.muted ? <span className="sb-muted-label">muted</span> : null}
-            <span className="sb-count">
+            <span
+              className="sb-count"
+              title={`${group.needsYou} need you, of ${group.rows.length} MR${group.rows.length === 1 ? '' : 's'} here`}
+            >
               {group.needsYou} / {group.rows.length}
             </span>
           </button>

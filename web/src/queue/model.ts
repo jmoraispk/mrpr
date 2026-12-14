@@ -170,7 +170,7 @@ export function buildQueue(input: QueueInput): QueueRow[] {
         involved: mr.roles.length > 0 || items.length > 0,
       })
     }
-    // Inbox items on MRs the facts query did not return (assignee-only, mentions).
+    // Inbox items on MRs the facts queries did not return (mentions, or past the first 100).
     const orphans = new Map<number, InboxItem[]>()
     for (const item of hostItems) {
       if (seen.has(item.mrId) || item.read) continue

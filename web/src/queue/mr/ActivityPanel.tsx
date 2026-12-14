@@ -1,7 +1,6 @@
 import { FILTER_KEYS, type FilterKey } from '../activity'
 import { useActivityFilters } from '../activityFilters'
 import type { Person } from '../activityPeople'
-import { When } from './When'
 
 const SHOW_LABELS: Record<FilterKey, string> = {
   unresolved: 'Unresolved threads',
@@ -24,7 +23,6 @@ export function ActivityPanel({
     comments: number
     unresolved: number
     people: Person[]
-    last: string | null
     bots: number
   }
   /** The MR's look key: Show choices are this MR's own until applied to all. */
@@ -38,12 +36,6 @@ export function ActivityPanel({
       <p className="mr-stats">
         {count(stats.comments, 'comment')} · {stats.unresolved} unresolved ·{' '}
         {count(stats.people.length, 'person', 'people')}
-        {stats.last ? (
-          <>
-            {' · last '}
-            <When iso={stats.last} />
-          </>
-        ) : null}
       </p>
       <label className="mr-only-people">
         <input

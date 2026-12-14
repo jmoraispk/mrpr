@@ -1,6 +1,8 @@
+import { graphql, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 
-import { API, createFakeGitLab, fakeMergeRequest } from '../test/fakeGitLab'
+import { API, createFakeGitLab, fakeMergeRequest, GRAPHQL } from '../test/fakeGitLab'
+import { server } from '../test/server'
 import { GitLabClient } from './client'
 import { fetchMergedMrs, fetchQueueMrs, fetchRepoMrs, resetAutoMergeSupport } from './queueFacts'
 
@@ -15,6 +17,30 @@ test('auto-merge reads as the train, the train once green, or merge once green',
   expect(mrs.map((mr) => mr.autoMerge)).toEqual(['train', 'train-when-ready', 'when-ready', null])
 })
 
+test('MRs assigned to you come with their facts, from a list of their own', async () => {
+  const gitlab = createFakeGitLab()
+  gitlab.add(fakeMergeRequest(1))
+  gitlab.add(fakeMergeRequest(2, { facts: { additions: 30, pipeline: 'FAILED' } }))
+  gitlab.lists.authored.push(1)
+  gitlab.lists.assigned.push(1, 2)
+  const mrs = await fetchQueueMrs(new GitLabClient(API, 'secret'))
+  expect([...gitlab.calls].sort()).toEqual(['AssignedFacts', 'Facts'])
+  expect(mrs.map((mr) => [mr.id, mr.roles])).toEqual([
+    [1, ['author', 'assignee']],
+    [2, ['assignee']],
+  ])
+  expect(mrs[1]).toMatchObject({ additions: 30, pipeline: 'FAILED' })
+})
+
+test('the list stands when the assigned list fails', async () => {
+  const gitlab = createFakeGitLab()
+  gitlab.add(fakeMergeRequest(1))
+  gitlab.lists.authored.push(1)
+  server.use(graphql.link(GRAPHQL).query('AssignedFacts', () => HttpResponse.json({ errors: [{ message: 'boom' }] })))
+  const mrs = await fetchQueueMrs(new GitLabClient(API, 'secret'))
+  expect(mrs.map((mr) => mr.id)).toEqual([1])
+})
+
 test('a GitLab without the auto-merge fields still lists its MRs, and is asked without them after', async () => {
   resetAutoMergeSupport()
   const gitlab = createFakeGitLab()
@@ -24,9 +50,9 @@ test('a GitLab without the auto-merge fields still lists its MRs, and is asked w
   const client = new GitLabClient(API, 'secret')
   const mrs = await fetchQueueMrs(client)
   expect(mrs.map((mr) => [mr.id, mr.autoMerge])).toEqual([[1, null]])
-  expect(gitlab.calls).toEqual(['Facts', 'Facts'])
+  expect(gitlab.calls.filter((call) => call === 'Facts')).toEqual(['Facts', 'Facts'])
   await fetchQueueMrs(client)
-  expect(gitlab.calls).toEqual(['Facts', 'Facts', 'Facts'])
+  expect(gitlab.calls.filter((call) => call === 'Facts')).toEqual(['Facts', 'Facts', 'Facts'])
   resetAutoMergeSupport()
 })
 
@@ -51,7 +77,7 @@ test('authored and review-requested MRs come back once each, with their facts', 
 
   const mrs = await fetchQueueMrs(new GitLabClient(API, 'secret'))
 
-  expect(gitlab.calls).toEqual(['Facts'])
+  expect(gitlab.calls.filter((call) => call === 'Facts')).toEqual(['Facts'])
   expect(mrs.map((mr) => [mr.id, mr.roles])).toEqual([
     [1, ['author']],
     [2, ['author', 'reviewer']],
