@@ -38,8 +38,8 @@ test('stats count human comments, unresolved threads, people by count, and the n
     comments: 4,
     unresolved: 1,
     people: [
-      { username: 'ana', name: 'ANA', count: 2 },
-      { username: 'li', name: 'LI', count: 2 },
+      { username: 'ana', name: 'ANA', avatarUrl: null, count: 2 },
+      { username: 'li', name: 'LI', avatarUrl: null, count: 2 },
     ],
     last: '2026-10-04T00:00:00Z',
     bots: 0,

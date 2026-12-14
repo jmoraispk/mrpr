@@ -47,7 +47,14 @@ test('an MR overview comes back with REST-style ids for threads and notes', asyn
       id: 'abc',
       resolvable: true,
       resolved: false,
-      notes: [expect.objectContaining({ id: 11, system: false, body: 'Why?' })],
+      notes: [
+        expect.objectContaining({
+          id: 11,
+          system: false,
+          body: 'Why?',
+          author: expect.objectContaining({ avatarUrl: 'https://gitlab.example.com/uploads/li.png' }),
+        }),
+      ],
     },
     {
       id: 'def',

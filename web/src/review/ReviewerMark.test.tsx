@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 
 import { ReviewerMark, reviewerKind } from './ReviewerMark'
@@ -52,5 +52,23 @@ test('renders local marks for automated reviewers', () => {
 test('renders an initial for human reviewers', () => {
   render(<ReviewerMark author={{ name: 'Ada Lovelace', username: 'ada' }} />)
 
+  expect(screen.getByText('A')).toHaveAttribute('aria-hidden', 'true')
+})
+
+test('shows the GitLab picture, and the initial when it fails to load', () => {
+  const { container } = render(
+    <ReviewerMark
+      author={{ name: 'Ada Lovelace', username: 'ada', avatar_url: 'https://gitlab.example.com/uploads/ada.png' }}
+    />,
+  )
+
+  const picture = container.querySelector('img.author-avatar')
+  expect(picture).toHaveAttribute('src', 'https://gitlab.example.com/uploads/ada.png')
+  expect(picture).toHaveAttribute('alt', '')
+  expect(screen.queryByText('A')).toBeNull()
+
+  fireEvent.error(picture!)
+
+  expect(container.querySelector('img.author-avatar')).toBeNull()
   expect(screen.getByText('A')).toHaveAttribute('aria-hidden', 'true')
 })

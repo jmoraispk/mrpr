@@ -203,6 +203,7 @@
 .mr-person { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 4px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .mr-person:hover, .mr-person[aria-pressed='true'] { background: var(--hl); }
 .mr-initial { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); font-size: 11px; font-weight: 600; }
+.mr-face { display: block; box-sizing: border-box; object-fit: cover; }
 .mr-person-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mr-count { color: var(--muted); font-variant-numeric: tabular-nums; }
 .mr-show { display: flex; gap: 6px; align-items: flex-start; margin: 3px 0; }

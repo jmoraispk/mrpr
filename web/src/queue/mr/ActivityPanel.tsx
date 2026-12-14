@@ -1,6 +1,7 @@
 import { FILTER_KEYS, type FilterKey } from '../activity'
 import { useActivityFilters } from '../activityFilters'
 import type { Person } from '../activityPeople'
+import { Face } from './Face'
 
 const SHOW_LABELS: Record<FilterKey, string> = {
   unresolved: 'Unresolved threads',
@@ -21,7 +22,7 @@ export function ActivityPanel({
   onPerson,
 }: {
   /** Who opened the MR: named here, not in the header. */
-  author: { name: string; username: string } | null
+  author: { name: string; username: string; avatarUrl?: string | null } | null
   stats: {
     comments: number
     unresolved: number
@@ -59,9 +60,7 @@ export function ActivityPanel({
         <section>
           <h3>Author</h3>
           <p className="mr-person mr-author">
-            <span className="mr-initial" aria-hidden="true">
-              {author.name.slice(0, 1)}
-            </span>
+            <Face name={author.name} avatarUrl={author.avatarUrl} />
             <span className="mr-person-name">{author.name}</span>
           </p>
         </section>
@@ -78,9 +77,7 @@ export function ActivityPanel({
               aria-label={`${count(p.count, 'comment')} from ${p.name}`}
               onClick={() => onPerson(person === p.username ? null : p.username)}
             >
-              <span className="mr-initial" aria-hidden="true">
-                {p.name.slice(0, 1)}
-              </span>
+              <Face name={p.name} avatarUrl={p.avatarUrl} />
               <span className="mr-person-name">{p.name}</span>
               <span className="mr-count">{p.count}</span>
             </button>
