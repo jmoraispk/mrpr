@@ -637,26 +637,38 @@ a:focus-visible {
   color: var(--accent);
 }
 
-/* The change a step landed on, marked for a moment. */
-.is-nav-target {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+/*
+ * The change a step landed on, marked for a moment: a line above and below it,
+ * drawn in each cell, the sticky line numbers too. An outline on the row itself
+ * missed the line numbers and left stripes behind as the diff scrolled.
+ */
+.is-nav-target > td {
   animation: nav-target 1.2s ease-out forwards;
 }
 
 @keyframes nav-target {
   0%,
   60% {
-    outline-color: var(--accent);
+    box-shadow:
+      inset 0 2px 0 var(--accent),
+      inset 0 -2px 0 var(--accent),
+      0 1px 0 0 var(--cell-seam, transparent);
   }
   100% {
-    outline-color: transparent;
+    box-shadow:
+      inset 0 2px 0 transparent,
+      inset 0 -2px 0 transparent,
+      0 1px 0 0 var(--cell-seam, transparent);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-nav-target {
+  .diff-library .is-nav-target > td {
     animation: none;
+    box-shadow:
+      inset 0 2px 0 var(--accent),
+      inset 0 -2px 0 var(--accent),
+      0 1px 0 0 var(--cell-seam, transparent);
   }
 }
 
@@ -1628,6 +1640,73 @@ button.primary-action {
   min-width: 680px;
   font-family: var(--mono);
 }
+
+/*
+ * Rows a whole number of pixels tall. The library's 1.6 makes them 19.2px, and
+ * at 125% or 150% zoom the rows then meet between device pixels, which shows as
+ * thin dark lines across the diff. DIFF_LINE_PX in diffMetrics.ts matches this.
+ */
+.diff-library .diff-tailwindcss-wrapper .leading-\[1\.6\] {
+  line-height: 20px;
+}
+
+/*
+ * Rows can start between device pixels (scrolling, zoom), and the backgrounds
+ * of two rows then leave a thin dark line between them. Each cell spreads its
+ * own colour 1px down, under the next row, so no gap shows.
+ */
+.diff-library td[style*="--diff-"] {
+  box-shadow: 0 1px 0 0 var(--cell-seam, transparent);
+}
+
+.diff-library td[style*="--diff-add-content--"] {
+  --cell-seam: var(--diff-add-content--);
+}
+
+.diff-library td[style*="--diff-add-lineNumber--"] {
+  --cell-seam: var(--diff-add-lineNumber--);
+}
+
+.diff-library td[style*="--diff-del-content--"] {
+  --cell-seam: var(--diff-del-content--);
+}
+
+.diff-library td[style*="--diff-del-lineNumber--"] {
+  --cell-seam: var(--diff-del-lineNumber--);
+}
+
+.diff-library td[style*="--diff-plain-content--"] {
+  --cell-seam: var(--diff-plain-content--);
+}
+
+.diff-library td[style*="--diff-plain-lineNumber--"] {
+  --cell-seam: var(--diff-plain-lineNumber--);
+}
+
+.diff-library td[style*="--diff-expand-content--"] {
+  --cell-seam: var(--diff-expand-content--);
+}
+
+.diff-library td[style*="--diff-expand-lineNumber--"] {
+  --cell-seam: var(--diff-expand-lineNumber--);
+}
+
+.diff-library td[style*="--diff-hunk-content--"] {
+  --cell-seam: var(--diff-hunk-content--);
+}
+
+.diff-library td[style*="--diff-hunk-lineNumber--"] {
+  --cell-seam: var(--diff-hunk-lineNumber--);
+}
+
+.diff-library td[style*="--diff-empty-content--"] {
+  --cell-seam: var(--diff-empty-content--);
+}
+
+.diff-library td[style*="--diff-empty-lineNumber--"] {
+  --cell-seam: var(--diff-empty-lineNumber--);
+}
+
 
 .diff-library .diff-tailwindcss-wrapper .diff-add-widget-wrapper {
   visibility: hidden;
