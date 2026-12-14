@@ -24,7 +24,7 @@ function hiddenSentence(hidden: Activity['hidden']): string | null {
   if (!total) return null
   const parts = [
     hidden.resolved ? count(hidden.resolved, 'resolved thread') : null,
-    hidden.bots ? `${count(hidden.bots, 'thread')} from bots and AI` : null,
+    hidden.bots ? `${count(hidden.bots, 'thread')} from bots` : null,
     hidden.commits ? count(hidden.commits, 'commit event') : null,
     hidden.other ? count(hidden.other, 'other event') : null,
   ].filter(Boolean)

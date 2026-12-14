@@ -210,6 +210,10 @@
 .mr-face { display: block; box-sizing: border-box; object-fit: cover; }
 .mr-person-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mr-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mr-sort { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mr-sort button { padding: 3px 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.mr-sort button + button { border-left: 1px solid var(--line); }
+.mr-sort button[aria-checked='true'] { background: var(--hl); color: var(--ink); font-weight: 600; }
 .mr-show { display: flex; gap: 6px; align-items: flex-start; margin: 3px 0; }
 .mr-apply { margin-top: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
 .mr-person-filter { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
