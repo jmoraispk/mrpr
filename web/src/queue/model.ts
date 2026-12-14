@@ -45,6 +45,8 @@ export interface QueueInput {
   commitsSince: Record<string, number>
   /** Row keys of merge requests merged or closed, from the inbox: their notification-only rows go. */
   closed?: readonly string[]
+  /** Row keys of open MRs once seen on a merge train and no longer on it (see trains.ts). */
+  leftTrain?: ReadonlySet<string>
   now: Date
 }
 
@@ -63,7 +65,14 @@ export function lookKeyFor(hostId: string, project: string, iid: number): string
 
 const isForMe = (item: InboxItem) => item.kind === 'reply' || item.kind === 'mention'
 
-function classify(mr: QueueMr, me: string, items: InboxItem[], commits: number, now: number) {
+function classify(
+  mr: QueueMr,
+  me: string,
+  items: InboxItem[],
+  commits: number,
+  now: number,
+  leftTrain: boolean,
+) {
   // Merged: nothing left to ask of anyone. It stays until you tick it.
   if (mr.state === 'merged') return { tags: [] as Tag[], minutes: 0, blocking: 0, newCommits: 0 }
   const unread = items.filter((item) => !item.read)
@@ -97,6 +106,16 @@ function classify(mr: QueueMr, me: string, items: InboxItem[], commits: number, 
   }
   if (needsReview && lines <= QUICK_WIN_LINES) tags.push({ kind: 'quick-win', minutes })
   if (isAuthor && mr.needsRebase) tags.push({ kind: 'needs-rebase' })
+  // On its way to merging: everyone involved wants to see a train that failed, or red CI.
+  const failed = mr.pipeline === 'FAILED'
+  if (mr.autoMerge === 'train' || mr.autoMerge === 'train-when-ready') {
+    tags.push({ kind: 'merge-train', waiting: mr.autoMerge === 'train-when-ready' })
+  } else if (leftTrain) {
+    tags.push({ kind: 'left-train', failed })
+  } else if (failed) {
+    tags.push({ kind: 'ci-failed' })
+  }
+  if (mr.autoMerge === 'when-ready') tags.push({ kind: 'auto-merge' })
   // Commits matter to a reviewer; on your own MR they are your own pushes.
   return { tags, minutes, blocking, newCommits: mine ? commits : 0 }
 }
@@ -125,7 +144,8 @@ export function buildQueue(input: QueueInput): QueueRow[] {
       const key = rowKey(host.hostId, mr.id)
       const items = hostItems.filter((item) => item.mrId === mr.id)
       const commits = input.commitsSince[key] ?? 0
-      const { tags, minutes, blocking, newCommits } = classify(mr, host.username, items, commits, now)
+      const left = input.leftTrain?.has(key) ?? false
+      const { tags, minutes, blocking, newCommits } = classify(mr, host.username, items, commits, now, left)
       const ageHours = (now - Date.parse(mr.createdAt)) / HOUR
       const quickWin = tags.some((tag) => tag.kind === 'quick-win')
       rows.push({

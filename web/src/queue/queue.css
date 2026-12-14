@@ -157,6 +157,10 @@
 .q-tag.is-changes-addressed,
 .q-tag.is-waiting-on-you { border: 1px solid var(--ink); background: transparent; color: var(--ink); font-weight: 500; }
 .q-tag.is-quick-win { background: var(--ok-bg); color: var(--ok-ink); }
+.q-tag.is-left-train,
+.q-tag.is-ci-failed { background: var(--warm-bg); color: var(--warm-ink); font-weight: 600; }
+.q-tag.is-merge-train,
+.q-tag.is-auto-merge { border: 1px solid var(--line); background: transparent; color: var(--ink); }
 .q-tag.is-more { background: transparent; color: var(--muted); }
 
 .q-shell.is-sidebar-hidden { grid-template-columns: minmax(0, 1fr); }

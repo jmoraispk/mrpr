@@ -11,10 +11,12 @@ import { reposToList } from './allMrs'
 import { useMutedGroups } from './groups'
 import { useListFilters } from './listSettings'
 import { buildQueue, lookKeyFor, rowKey } from './model'
-import { useDone, useLastLook, useSnoozedMrs } from './state'
+import { useDone, useLastLook, useSnoozedMrs, useStored } from './state'
+import { leftTrainKeys, nextTrainMarks, sameMarks, TRAIN_MARKS_KEY, type TrainMarks } from './trains'
 
 export const QUEUE_QUERY_KEY = ['queue'] as const
 const NO_HOSTS: QueueHost[] = []
+const NO_MARKS: TrainMarks = {}
 /** How fresh the MR list must be for an inbox poll not to read it again. */
 export const INBOX_REREAD_MS = 30_000
 
@@ -48,6 +50,20 @@ export function useQueue() {
     [queryClient],
   )
   const hosts = facts.data ?? NO_HOSTS
+
+  // Which MRs were seen on a merge train: one that is off it now left it (see trains.ts).
+  const [trainMarks] = useStored<TrainMarks>(TRAIN_MARKS_KEY, NO_MARKS)
+  useEffect(() => {
+    if (!facts.data) return
+    const store = platform().store
+    // Read the stored marks, not the hook's: before they load it holds none, and would forget them.
+    void store.get<TrainMarks>(TRAIN_MARKS_KEY).then((stored) => {
+      const before = stored ?? {}
+      const next = nextTrainMarks(before, facts.data, new Date())
+      if (!sameMarks(before, next)) void store.set({ [TRAIN_MARKS_KEY]: next })
+    })
+  }, [facts.data])
+  const leftTrain = useMemo(() => leftTrainKeys(trainMarks, hosts), [trainMarks, hosts])
 
   // Commits since your last look, only for MRs whose head moved since.
   const moved = hosts.flatMap((host) =>
@@ -84,10 +100,11 @@ export function useQueue() {
       snoozed,
       done,
       commitsSince: JSON.parse(commitsKey) as Record<string, number>,
+      leftTrain,
       now: new Date(),
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const base = useMemo(() => build(hosts), [hosts, inbox.data, snoozed, done, commitsKey])
+  const base = useMemo(() => build(hosts), [hosts, inbox.data, snoozed, done, commitsKey, leftTrain])
 
   // All MRs: every open MR of the repositories already listed, fetched only while it is on.
   const repos = useMemo(

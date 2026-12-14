@@ -74,6 +74,11 @@ export class GitLabClient {
   }
 
 
+  /** The REST root this client talks to: one per GitLab host. */
+  get apiRoot(): string {
+    return this.apiBase
+  }
+
   private url(path: string, params?: Record<string, string>): string {
     const url = new URL(`${this.apiBase}${path}`)
     for (const [key, value] of Object.entries(params ?? {})) {

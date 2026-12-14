@@ -33,11 +33,12 @@ test('the strip: reviewers with their state, approvals, a linked pipeline, commi
   expect(strip).toHaveTextContent('7 commits')
 })
 
-test('the strip uses short times', () => {
+test('the strip counts commits and leaves the updated time to the line under the title', () => {
   render(<DetailsStrip overview={OVERVIEW} host="gitlab.example.com" me="joao" />)
   const strip = screen.getByRole('list', { name: 'Details' })
-  expect(strip.textContent).not.toMatch(/ago|just now/)
-  expect(strip.querySelector('time')).not.toBeNull()
+  expect(strip).toHaveTextContent(/\d+ commits?/)
+  expect(strip.textContent).not.toMatch(/updated/)
+  expect(strip.querySelector('time')).toBeNull()
 })
 
 test('no reviewers says none; no pipeline shows no pipeline item', () => {

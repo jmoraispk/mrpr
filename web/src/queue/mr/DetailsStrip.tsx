@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 
 import type { MrOverview } from '../../gitlab/mrOverview'
 import { ReviewMark } from '../ReviewMark'
-import { When } from './When'
 
 const PIPELINE_WORDS: Record<string, string> = {
   SUCCESS: 'passed',
@@ -68,8 +67,8 @@ export function DetailsStrip({
         </li>
       ) : null}
       <li>
-        {overview.commitCount} commit{overview.commitCount === 1 ? '' : 's'} · updated{' '}
-        <When iso={overview.updatedAt} />
+        {/* When it was updated is in the line under the title. */}
+        {overview.commitCount} commit{overview.commitCount === 1 ? '' : 's'}
       </li>
       {overview.labels.map((label) => (
         <li key={label.title}>

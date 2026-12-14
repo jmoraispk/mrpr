@@ -63,6 +63,8 @@ export interface FakeMergeRequest {
     needsRebase: boolean
     sourceBranch: string
     targetBranch: string
+    /** GitLab's autoMergeStrategy, set when auto-merge is on (merge_train, ...). */
+    autoMerge: string
   }>
   /** What the MR page's MrOverview query reports. */
   overview?: Partial<{
@@ -116,7 +118,13 @@ export function createFakeGitLab() {
   const failingRepos = new Set<string>()
   const mergedQueries: { since: string }[] = []
   /** The merged list's answer: these ids, as merged (an MR merged between two reads); and a failing one. */
-  const fake = { mergedOverride: null as number[] | null, failMerged: false, mergedDelay: 0 }
+  const fake = {
+    mergedOverride: null as number[] | null,
+    failMerged: false,
+    mergedDelay: 0,
+    /** A GitLab without the auto-merge fields: asking for them fails the whole query. */
+    noAutoMerge: false,
+  }
   const eventQueries: Record<string, string>[] = []
   const involvedQueries: string[] = []
   const watchedQueries: string[] = []
@@ -208,6 +216,8 @@ export function createFakeGitLab() {
       shouldBeRebased: f.needsRebase ?? false,
       sourceBranch: f.sourceBranch ?? `branch-${mr.id}`,
       targetBranch: f.targetBranch ?? 'main',
+      autoMergeEnabled: Boolean(f.autoMerge),
+      autoMergeStrategy: f.autoMerge ?? null,
     }
   }
 
@@ -284,8 +294,11 @@ export function createFakeGitLab() {
         },
       })
     }),
-    gitlab.query('Facts', () => {
+    gitlab.query('Facts', ({ query }) => {
       calls.push('Facts')
+      if (fake.noAutoMerge && query.includes('autoMerge')) {
+        return HttpResponse.json({ errors: [{ message: "Field 'autoMergeEnabled' doesn't exist on type 'MergeRequest'" }] })
+      }
       const known = (ids: number[]) =>
         ids.filter((id) => mrs.get(id)?.state === 'opened').map(factsNode)
       return HttpResponse.json({
@@ -417,6 +430,12 @@ export function createFakeGitLab() {
     },
     set mergedOverride(ids: number[] | null) {
       fake.mergedOverride = ids
+    },
+    get noAutoMerge() {
+      return fake.noAutoMerge
+    },
+    set noAutoMerge(value: boolean) {
+      fake.noAutoMerge = value
     },
     get failMerged() {
       return fake.failMerged

@@ -179,7 +179,8 @@ export function MrHeader({
           </>
         ) : null}
       </p>
-      {row ? <TagList tags={row.tags} /> : null}
+      {/* Blocking says why the MR sits high in the list; once it is open, the reviewers line says it. */}
+      {row ? <TagList tags={row.tags.filter((tag) => tag.kind !== 'blocking')} /> : null}
       {overview ? <DetailsStrip overview={overview} host={target.hostId} me={me} rebase={rebase} /> : null}
       <div className="mr-actions">
         {isMine || merged ? null : (
