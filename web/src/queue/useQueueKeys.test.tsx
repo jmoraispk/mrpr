@@ -14,6 +14,8 @@ function handlers() {
     snooze: vi.fn(),
     done: vi.fn(),
     diffSince: vi.fn(),
+    diffs: vi.fn(),
+    gitlab: vi.fn(),
     search: vi.fn(),
     sidebar: vi.fn(),
     help: vi.fn(),
@@ -26,11 +28,11 @@ function handlers() {
 test('single keys map to actions', () => {
   const h = handlers()
   renderHook(() => useQueueKeys(h))
-  for (const key of ['j', 'k', 'Enter', 'o', 'a', 'r', 'x', 'n', 's', 'e', 'd', '/', 'b', 'h']) {
+  for (const key of ['j', 'k', 'Enter', 'o', 'a', 'r', 'x', 'n', 's', 'e', 'd', 'D', '/', 'b', 'h']) {
     fireEvent.keyDown(window, { key })
   }
   expect(h.move.mock.calls).toEqual([[1], [-1]])
-  expect(h.open).toHaveBeenCalledTimes(2)
+  expect(h.open).toHaveBeenCalledOnce()
   for (const name of [
     'approve',
     'reply',
@@ -39,6 +41,8 @@ test('single keys map to actions', () => {
     'snooze',
     'done',
     'diffSince',
+    'diffs',
+    'gitlab',
     'search',
     'sidebar',
     'help',

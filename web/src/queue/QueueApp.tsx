@@ -199,6 +199,28 @@ export function QueueApp() {
       },
       open: () => current && open(current),
       diffSince: () => current && open(current, 'since'),
+      // d flips the open MR between its Overview and its Changes; with none open it opens the selected one on Changes.
+      diffs() {
+        const now = parseSiteRoute(window.location.hash)
+        if (now.name === 'review') {
+          window.location.hash = reviewHash(now.target, {
+            tab: now.tab === 'overview' ? 'changes' : 'overview',
+            full: now.full,
+          })
+        } else if (current) {
+          open(current, 'changes')
+        }
+      },
+      // o opens the MR on GitLab: the open one, else the selected row.
+      gitlab() {
+        const now = parseSiteRoute(window.location.hash)
+        const link =
+          now.name === 'review'
+            ? document.querySelector<HTMLAnchorElement>('.mr-header a[data-key="o"]')
+            : null
+        const url = link?.href || current?.webUrl
+        if (url) window.open(url, '_blank', 'noopener,noreferrer')
+      },
       // Escape, f and b read the address as it is now: a second key can land
       // before the screen has caught up with the first.
       close() {
