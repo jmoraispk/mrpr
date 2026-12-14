@@ -429,7 +429,7 @@ test('request changes tags the author and is signed', async ({ page }) => {
   )
 })
 
-test('d shows only what changed since last review', async ({ page }) => {
+test('D shows only what changed since last review', async ({ page }) => {
   const gitlab = await fakeGitLab(page)
   await signIn(page)
   await expect(page.getByRole('article').first()).toContainText('Retry budget for webhooks')
@@ -441,13 +441,13 @@ test('d shows only what changed since last review', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/#\/$/)
   // Back at the queue on screen, not just in the address: the panel reads your
-  // last look as it opens, so a d that arrives before the queue is drawn would
+  // last look as it opens, so a D that arrives before the queue is drawn would
   // reopen the same panel and keep the look it opened with.
   await expect(page.getByRole('region', { name: 'Retry budget for webhooks' })).toHaveCount(0)
 
   // New commits arrive.
   gitlab.state.reviewHead = 'head-2'
-  await page.keyboard.press('d')
+  await page.keyboard.press('Shift+D')
 
   await expect(page).toHaveURL(/\/2\/since$/)
   await expect(page.getByRole('link', { name: /^Since last review/ })).toHaveAttribute(

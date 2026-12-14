@@ -153,13 +153,23 @@ interface Response<T> {
 
 const suffix = (gid: string) => gid.slice(gid.lastIndexOf('/') + 1)
 
-function toAuthor(raw: RawAuthor | null): OverviewAuthor | null {
+// GraphQL gives uploaded avatars as a path on the host (/uploads/...): make it a full address.
+function avatarOn(origin: string, url: string | null): string | null {
+  if (!url) return null
+  try {
+    return new URL(url, origin).toString()
+  } catch {
+    return null
+  }
+}
+
+function toAuthor(raw: RawAuthor | null, origin: string): OverviewAuthor | null {
   return raw
-    ? { username: raw.username, name: raw.name, avatarUrl: raw.avatarUrl, bot: Boolean(raw.bot) }
+    ? { username: raw.username, name: raw.name, avatarUrl: avatarOn(origin, raw.avatarUrl), bot: Boolean(raw.bot) }
     : null
 }
 
-function toDiscussions(page: RawDiscussionPage): OverviewDiscussion[] {
+function toDiscussions(page: RawDiscussionPage, origin: string): OverviewDiscussion[] {
   return page.nodes.map((node) => ({
     id: suffix(node.id),
     resolvable: node.resolvable,
@@ -170,7 +180,7 @@ function toDiscussions(page: RawDiscussionPage): OverviewDiscussion[] {
       system: note.system,
       icon: note.systemNoteIconName,
       createdAt: note.createdAt,
-      author: toAuthor(note.author),
+      author: toAuthor(note.author, origin),
       position: note.position
         ? {
             filePath: note.position.filePath,
@@ -196,7 +206,8 @@ export async function fetchMrOverview(
   if (!raw) {
     throw new GitLabError(404, 'This merge request is gone or you no longer have access', 'not_found')
   }
-  const discussions = toDiscussions(raw.discussions)
+  const origin = new URL(client.apiRoot, 'https://localhost').origin
+  const discussions = toDiscussions(raw.discussions, origin)
   let page = raw.discussions
   while (page.pageInfo.hasNextPage) {
     const more = await client.graphql<Response<{ discussions: RawDiscussionPage }>>(
@@ -207,7 +218,7 @@ export async function fetchMrOverview(
     const next = more.project?.mergeRequest?.discussions
     if (!next) break
     page = next
-    discussions.push(...toDiscussions(page))
+    discussions.push(...toDiscussions(page, origin))
   }
   return {
     iid: Number(raw.iid),
@@ -222,11 +233,11 @@ export async function fetchMrOverview(
     webUrl: raw.webUrl,
     headSha: raw.diffHeadSha,
     commitCount: raw.commitCount ?? 0,
-    author: toAuthor(raw.author),
+    author: toAuthor(raw.author, origin),
     reviewers: raw.reviewers.nodes.map((reviewer) => ({
       username: reviewer.username,
       name: reviewer.name,
-      avatarUrl: reviewer.avatarUrl,
+      avatarUrl: avatarOn(origin, reviewer.avatarUrl),
       state: reviewer.mergeRequestInteraction?.reviewState ?? 'UNREVIEWED',
     })),
     approvedBy: raw.approvedBy.nodes,

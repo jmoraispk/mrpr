@@ -14,6 +14,13 @@ import { readStored } from '../state'
 /** Your last look at an MR, as stored. */
 export type Look = { headSha: string; at: string } | null
 
+// The tab d goes to shows d (Changes from Overview, Overview from the code); Since shows D.
+function tabKey(id: ReviewTab, tab: ReviewTab): string | undefined {
+  if (id === 'since') return 'D'
+  if (id === 'changes') return tab === 'overview' ? 'd' : undefined
+  return tab === 'overview' ? undefined : 'd'
+}
+
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 /** The MR beside the queue: header, tabs, and Overview or the code. */
@@ -102,7 +109,7 @@ export function MrPanel({
                 key={item.id}
                 href={reviewHash(target, { tab: item.id, full })}
                 aria-current={tab === item.id ? 'page' : undefined}
-                data-key={item.id === 'since' ? 'd' : undefined}
+                data-key={tabKey(item.id, tab)}
               >
                 {item.label}
               </a>

@@ -221,14 +221,47 @@ test('j moves the selection and a approves the selected row', async () => {
   expect(selectedText()).toContain('Fix flaky test')
 })
 
-test('Enter opens the selected row; d opens it since your last review', async () => {
+test('Enter opens the selected row; D opens it since your last review', async () => {
   renderApp()
   await screen.findAllByRole('article')
-  fireEvent.keyDown(window, { key: 'd' })
+  fireEvent.keyDown(window, { key: 'D' })
   expect(window.location.hash).toBe('#/mr/gitlab.example.com/g%2Fsdk/1/since')
   window.location.hash = ''
   fireEvent.keyDown(window, { key: 'Enter' })
   expect(window.location.hash).toBe('#/mr/gitlab.example.com/g%2Fsdk/1')
+})
+
+test('d goes to the Changes of the MR and back to its Overview', async () => {
+  renderApp()
+  await screen.findAllByRole('article')
+  fireEvent.keyDown(window, { key: 'd' })
+  expect(window.location.hash).toBe('#/mr/gitlab.example.com/g%2Fsdk/1/changes')
+  fireEvent.keyDown(window, { key: 'd' })
+  expect(window.location.hash).toBe('#/mr/gitlab.example.com/g%2Fsdk/1')
+  window.location.hash = '#/mr/gitlab.example.com/g%2Fsdk/1/since'
+  fireEvent.keyDown(window, { key: 'd' })
+  expect(window.location.hash).toBe('#/mr/gitlab.example.com/g%2Fsdk/1')
+})
+
+test('o opens the MR on GitLab in a new tab', async () => {
+  const opened = vi.spyOn(window, 'open').mockReturnValue(null)
+  const url = 'https://gitlab.example.com/g/sdk/-/merge_requests/1'
+  hosts[0].mrs[0].webUrl = url
+  transport.getOverview.mockImplementation(async () => ({ ...overview('Retry budget for webhooks'), webUrl: url }))
+  renderApp()
+  await screen.findAllByRole('article')
+  fireEvent.keyDown(window, { key: 'o' })
+  expect(opened).toHaveBeenLastCalledWith(
+    url,
+    '_blank',
+    'noopener,noreferrer',
+  )
+  fireEvent.keyDown(window, { key: 'Enter' })
+  await screen.findByRole('link', { name: 'Open in GitLab' })
+  fireEvent.keyDown(window, { key: 'o' })
+  expect(opened).toHaveBeenCalledTimes(2)
+  expect(opened.mock.calls[1][0]).toBe(url)
+  opened.mockRestore()
 })
 
 test('h (or ?) shows every key and marks the buttons; Esc closes it first', async () => {

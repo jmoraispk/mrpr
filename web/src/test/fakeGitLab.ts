@@ -283,7 +283,7 @@ export function createFakeGitLab() {
                       system: value.system ?? false,
                       systemNoteIconName: value.icon ?? null,
                       createdAt: value.createdAt,
-                      author: person(value.author, value.bot ?? false),
+                      author: { ...person(value.author, value.bot ?? false), avatarUrl: `/uploads/${value.author}.png` },
                       position: value.position ?? null,
                     })),
                   },

@@ -13,7 +13,12 @@ export interface QueueKeyHandlers {
   snooze(): void
   /** e: mark done, or back to To do. */
   done(): void
+  /** D: the code since your last review. */
   diffSince(): void
+  /** d: Overview to Changes, and back. */
+  diffs(): void
+  /** o: the MR on GitLab, in a new tab. */
+  gitlab(): void
   /** /: the search box. */
   search(): void
   /** b or Ctrl+B: hide or show the sidebar. */
@@ -74,7 +79,7 @@ export function useQueueKeys(handlers: QueueKeyHandlers, enabled = true): void {
         j: () => h.move(1),
         k: () => h.move(-1),
         Enter: () => h.open(),
-        o: () => h.open(),
+        o: () => h.gitlab(),
         a: () => h.approve(),
         r: () => h.reply(),
         c: () => h.comment(),
@@ -82,7 +87,8 @@ export function useQueueKeys(handlers: QueueKeyHandlers, enabled = true): void {
         n: () => h.nudge(),
         s: () => h.snooze(),
         e: () => h.done(),
-        d: () => h.diffSince(),
+        d: () => h.diffs(),
+        D: () => h.diffSince(),
         '/': () => h.search(),
         b: () => h.sidebar(),
         h: () => h.help(),

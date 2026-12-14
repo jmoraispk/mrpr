@@ -145,8 +145,9 @@ export function MrHeader({
             href={overview?.webUrl || row?.webUrl}
             target="_blank"
             rel="noreferrer"
+            data-key="o"
             aria-label="Open in GitLab"
-            title="Open in GitLab"
+            title="Open in GitLab (o)"
           >
             <Icon icon={faGitlab} />
           </a>

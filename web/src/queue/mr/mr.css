@@ -71,10 +71,14 @@
 .mr-divider::before, .mr-divider::after { content: ''; flex: 1; height: 1px; background: var(--accent); opacity: .35; }
 .mr-event { margin: 6px 0; padding: 2px 0 2px 18px; color: var(--muted); font-size: 13px; }
 .mr-event.is-new, .mr-thread.is-new { background: var(--hl); }
-.mr-thread { margin: 8px 0; border: 1px solid var(--line-2); border-radius: 10px; }
+/* overflow clips the code and the thread inside to the rounded corners. */
+.mr-thread { position: relative; overflow: hidden; margin: 8px 0; border: 1px solid var(--line-2); border-radius: 10px; }
+/* Inside an MR thread the code view's thread box is not a second box: no border or corners of its own. */
+.mr-thread .discussion-thread { border: 0; border-radius: 0; }
 .mr-thread.is-yours { border-color: var(--accent); }
 /* Unread: someone wrote since you last looked or clicked in it. */
-.mr-thread.is-unread { box-shadow: inset 3px 0 0 var(--accent); }
+/* A bar drawn above the thread's contents, which would cover an inset shadow. */
+.mr-thread.is-unread::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent); pointer-events: none; }
 .mr-unread-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
 .mr-divider.is-earlier { color: var(--muted); }
 .mr-divider.is-earlier::before, .mr-divider.is-earlier::after { background: var(--line-2); opacity: 1; }
@@ -203,6 +207,7 @@
 .mr-person { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 4px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .mr-person:hover, .mr-person[aria-pressed='true'] { background: var(--hl); }
 .mr-initial { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); font-size: 11px; font-weight: 600; }
+.mr-face { display: block; box-sizing: border-box; object-fit: cover; }
 .mr-person-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mr-count { color: var(--muted); font-variant-numeric: tabular-nums; }
 .mr-show { display: flex; gap: 6px; align-items: flex-start; margin: 3px 0; }

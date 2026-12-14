@@ -5,6 +5,7 @@ import { isBot } from './bots'
 export interface Person {
   username: string
   name: string
+  avatarUrl: string | null
   count: number
 }
 
@@ -40,6 +41,7 @@ export function activityStats(discussions: OverviewDiscussion[]): {
       const seen = counts.get(note.author.username) ?? {
         username: note.author.username,
         name: note.author.name,
+        avatarUrl: note.author.avatarUrl,
         count: 0,
       }
       seen.count += 1

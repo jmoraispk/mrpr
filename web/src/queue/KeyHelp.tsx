@@ -1,6 +1,7 @@
 const KEYS: [string, string][] = [
   ['j / k', 'next / previous'],
-  ['Enter or o', 'open the MR'],
+  ['Enter', 'open the MR'],
+  ['o', 'open the MR on GitLab'],
   ['a', 'approve'],
   ['r', 'reply'],
   ['c', 'comment'],
@@ -8,7 +9,8 @@ const KEYS: [string, string][] = [
   ['n', 'nudge'],
   ['e', 'mark done (back when it changes)'],
   ['s', 'snooze (until you unsnooze)'],
-  ['d', 'since last review'],
+  ['d', 'Changes, and back to Overview'],
+  ['D', 'since last review'],
   ['/', 'search'],
   ['b or Ctrl+B', 'hide or show the sidebar'],
   ['Esc', 'leave full screen, or close the MR'],

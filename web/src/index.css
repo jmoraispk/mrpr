@@ -1247,6 +1247,23 @@ a:focus-visible {
   border-top: 1px solid var(--hairline);
 }
 
+/* flex: none keeps the circle round inside the chat's flex rows. */
+.author-initial,
+.author-avatar {
+  flex: none;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.author-avatar {
+  display: block;
+  border: 1px solid var(--hairline-bright);
+  background: var(--panel-soft);
+  object-fit: cover;
+}
+
 .author-initial {
   display: grid;
   width: 24px;
