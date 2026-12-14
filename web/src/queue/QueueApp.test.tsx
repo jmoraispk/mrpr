@@ -527,6 +527,22 @@ test('b and Ctrl+B hide and show the sidebar, and it stays as you left it', asyn
   await waitFor(() => expect(sidebar()).toBeInTheDocument())
 })
 
+test('on Changes the left column stays, with its top line and width, and holds the files instead of the list', async () => {
+  window.location.hash = '#/mr/gitlab.example.com/g%2Fsdk/1/changes'
+  renderApp()
+  await screen.findByRole('region', { name: 'Retry budget for webhooks' })
+  expect(sidebar()).toBeNull()
+  const column = document.querySelector<HTMLElement>('.sb-tree')
+  expect(column).not.toBeNull()
+  expect(within(column!).getByText(/need/)).toBeInTheDocument()
+  expect(within(column!).getByRole('separator')).toHaveAttribute('aria-valuenow', '400')
+  // The files themselves come from the review, which puts its rail in this column (test/App.test.tsx).
+  // b swaps the files for the list, in the same place.
+  fireEvent.keyDown(window, { key: 'b' })
+  await waitFor(() => expect(sidebar()).toBeInTheDocument())
+  expect(document.querySelector('.sb-tree')).toBeNull()
+})
+
 test('/ focuses the search', async () => {
   renderApp()
   await screen.findAllByRole('article')

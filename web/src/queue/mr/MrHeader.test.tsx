@@ -140,12 +140,13 @@ test('nudge and request-changes texts tag the right people', () => {
   expect(requestChangesText('ana')).toBe('@ana Requesting changes: ')
 })
 
-test('the header says who wants to merge what, and links to GitLab', () => {
+test('the header line: the MR number as a link, its branches, its times; the author is in the Activity panel', () => {
   show(row())
   expect(screen.getByRole('heading', { name: 'Retry budget' })).toBeInTheDocument()
-  expect(screen.getByText(/wants to merge/)).toHaveTextContent(
-    'g/p !1 · Ana Lima wants to merge retry-budget → main',
-  )
+  const meta = document.querySelector('.mr-meta') as HTMLElement
+  expect(meta).toHaveTextContent(/^!1 · retry-budget → main · opened \S+ · updated \S+$/)
+  expect(meta).not.toHaveTextContent(/Ana Lima|g\/p/)
+  expect(screen.getByRole('link', { name: '!1' })).toHaveAttribute('href', 'https://h/g/p/-/merge_requests/1')
   expect(screen.getByRole('link', { name: 'Open in GitLab' })).toHaveAttribute(
     'href',
     'https://h/g/p/-/merge_requests/1',
@@ -282,15 +283,24 @@ test('r finds the thread waiting on you from the MR itself, even once the inbox 
 })
 
 test('the header shows the row’s tags', () => {
-  show(row({ tags: [{ kind: 'waiting-on-you' }, { kind: 'changes-addressed' }] }))
+  show(row({ tags: [{ kind: 'changes-addressed' }, { kind: 'ci-failed' }] }))
   expect(screen.getByText('Changes addressed')).toBeInTheDocument()
-  expect(screen.getByText('Waiting on you')).toBeInTheDocument()
+  expect(screen.getByText('CI failed')).toBeInTheDocument()
 })
 
-test('the header leaves out Blocking, which only ranks the list', () => {
-  show(row({ tags: [{ kind: 'blocking', people: 1 }, { kind: 'waiting-on-you' }] }))
-  expect(screen.queryByText(/Blocking/)).not.toBeInTheDocument()
-  expect(screen.getByText('Waiting on you')).toBeInTheDocument()
+test('the header leaves out Blocking, Waiting on you and Quick win, which only rank the list', () => {
+  show(
+    row({
+      tags: [
+        { kind: 'blocking', people: 1 },
+        { kind: 'waiting-on-you' },
+        { kind: 'quick-win', minutes: 2 },
+        { kind: 'needs-rebase' },
+      ],
+    }),
+  )
+  expect(screen.queryByText(/Blocking|Waiting on you|Quick win/)).not.toBeInTheDocument()
+  expect(screen.getByText('Needs rebase')).toBeInTheDocument()
 })
 
 test('the header says when the MR opened and changed in short form, with the full time on hover', () => {

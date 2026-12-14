@@ -2,12 +2,12 @@ import type { DiffFile } from '../api/types'
 import type { DiffMode } from './diffWorkerClient'
 
 /**
- * Height of one rendered diff row at the viewer's 12px font size, measured in
- * the browser. An estimate even a few percent off drifts by thousands of
- * pixels across a large merge request, moving content under the reader as
- * sections measure themselves, so this is deliberately exact.
+ * Height of one rendered diff row: the 20px line height index.css sets, so
+ * rows meet on whole pixels. An estimate even a few percent off drifts by
+ * thousands of pixels across a large merge request, moving content under the
+ * reader as sections measure themselves, so this is deliberately exact.
  */
-export const DIFF_LINE_PX = 19.1875
+export const DIFF_LINE_PX = 20
 
 /** Header, padding, and borders that wrap every file section. */
 export const SECTION_CHROME_PX = 46

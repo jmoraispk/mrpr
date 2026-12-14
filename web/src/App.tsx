@@ -1,11 +1,14 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { ErrorState } from './review/ErrorState'
 import { FileTree } from './review/FileTree'
 import { diffStats, diffStatsLabel } from './review/diffStats'
 import { projectUrlFrom } from './review/projectUrl'
+import { useRailSlot } from './review/railSlot'
 import type { ScrollRequest } from './review/DiffStream'
+import { storedWrap } from './review/diffWrap'
 import { MODE_KEY, ReviewToolbar } from './review/ReviewToolbar'
 import { summarizeChanges } from './review/changeSummary'
 import type { DiffMode } from './review/diffWorkerClient'
@@ -81,6 +84,9 @@ export function App({
   const queryClient = useQueryClient()
   const transport = useTransport()
   const [requestedFileIndex, setRequestedFileIndex] = useState(0)
+  // In the queue on a wide window, the file tree goes in its left column, where the MR list was.
+  const railSlot = useRailSlot()
+  const dockRail = (rail: ReactNode) => (railSlot ? createPortal(rail, railSlot) : rail)
   const [scrollRequest, setScrollRequest] = useState<ScrollRequest | null>(
     null,
   )
@@ -89,6 +95,7 @@ export function App({
   const [mode, setMode] = useState<DiffMode>(() =>
     localStorage.getItem(MODE_KEY) === 'split' ? 'split' : 'unified',
   )
+  const [wrap, setWrap] = useState(storedWrap)
   const [showComments, setShowComments] = useState(showCommentsInitially)
   const [inlineCount, setInlineCount] = useState(0)
   const [showGeneralDiscussions, setShowGeneralDiscussions] =
@@ -446,7 +453,8 @@ export function App({
       </header>
       ) : null}
 
-      <div className="review-workspace">
+      <div className={`review-workspace${railSlot ? ' is-rail-docked' : ''}`}>
+        {dockRail(
         <aside className="file-rail" aria-label="Changed files">
           <div className="rail-heading">
             <div>
@@ -500,7 +508,8 @@ export function App({
             onSelect={(index) => goToFile(index)}
             onFocusDiff={() => diffFocusRef.current?.focus()}
           />
-        </aside>
+        </aside>,
+        )}
 
         <main className="review-main" ref={diffFocusRef} tabIndex={-1}>
           <section className="merge-request-heading">
@@ -604,6 +613,8 @@ export function App({
                 onToggleComments={() =>
                   setShowComments((visible) => !visible)
                 }
+                wrap={wrap}
+                onWrapChange={setWrap}
               />
             </div>
           </section>
@@ -642,6 +653,7 @@ export function App({
                 discussions={codeDiscussions}
                 files={diffs.data}
                 mode={mode}
+                wrap={wrap}
                 scrollRef={diffFocusRef}
                 scrollRequest={scrollRequest}
                 showComments={showComments}

@@ -507,6 +507,8 @@ test('the Activity panel shows stats, people and the Show options; a person narr
   show()
   const panel = screen.getByRole('complementary', { name: 'Activity panel' })
   expect(panel).toHaveTextContent(/3 comments · 2 unresolved · 2 people/)
+  // The author is named here, not in the header.
+  expect(within(panel).getByRole('heading', { name: 'Author' }).parentElement).toHaveTextContent('ANA')
   for (const name of ['Only people', 'Unresolved threads', 'Resolved threads', 'New commits']) {
     expect(within(panel).getByRole('checkbox', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
   }

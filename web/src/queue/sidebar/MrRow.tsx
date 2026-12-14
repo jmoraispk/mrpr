@@ -2,7 +2,6 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 
 import { shortTime } from '../../hub/relativeTime'
 import type { QueueRow } from '../model'
-import { ReviewMark } from '../ReviewMark'
 import { progressOf } from '../tags'
 
 const ACTION_LABEL = { done: 'Mark done', undone: 'Move back to To do', unsnooze: 'Unsnooze' } as const
@@ -50,7 +49,7 @@ export function MrRow({
       }${row.done ? ' is-done' : ''}${stack?.depth ? ' is-stacked' : ''}`}
       style={stack?.depth ? ({ '--stack-depth': Math.min(stack.depth, 4) } as CSSProperties) : undefined}
       aria-current={current ? 'true' : undefined}
-      data-key={row.key}
+      data-row={row.key}
       onClick={onOpen}
     >
       <div className="sb-title-line">
@@ -100,16 +99,6 @@ export function MrRow({
             {' · '}
             <span className="q-plus">+{row.mr.additions}</span>{' '}
             <span className="q-minus">−{row.mr.deletions}</span>
-          </>
-        ) : null}
-        {row.mr?.reviewers.length ? (
-          <>
-            {' · '}
-            <span className="sb-reviews">
-              {row.mr.reviewers.map((reviewer) => (
-                <ReviewMark key={reviewer.username} state={reviewer.state} who={reviewer.name} size={13} />
-              ))}
-            </span>
           </>
         ) : null}
         {' · '}

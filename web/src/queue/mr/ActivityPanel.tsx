@@ -1,7 +1,6 @@
 import { FILTER_KEYS, type FilterKey } from '../activity'
 import { useActivityFilters } from '../activityFilters'
 import type { Person } from '../activityPeople'
-import { When } from './When'
 
 const SHOW_LABELS: Record<FilterKey, string> = {
   unresolved: 'Unresolved threads',
@@ -15,16 +14,18 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 
 /** Beside the threads: how busy the MR is, who commented (click to see only theirs), and what Activity shows. */
 export function ActivityPanel({
+  author,
   stats,
   lookKey,
   person,
   onPerson,
 }: {
+  /** Who opened the MR: named here, not in the header. */
+  author: { name: string; username: string } | null
   stats: {
     comments: number
     unresolved: number
     people: Person[]
-    last: string | null
     bots: number
   }
   /** The MR's look key: Show choices are this MR's own until applied to all. */
@@ -38,12 +39,6 @@ export function ActivityPanel({
       <p className="mr-stats">
         {count(stats.comments, 'comment')} · {stats.unresolved} unresolved ·{' '}
         {count(stats.people.length, 'person', 'people')}
-        {stats.last ? (
-          <>
-            {' · last '}
-            <When iso={stats.last} />
-          </>
-        ) : null}
       </p>
       <label className="mr-only-people">
         <input
@@ -60,6 +55,17 @@ export function ActivityPanel({
           </small>
         </span>
       </label>
+      {author ? (
+        <section>
+          <h3>Author</h3>
+          <p className="mr-person mr-author">
+            <span className="mr-initial" aria-hidden="true">
+              {author.name.slice(0, 1)}
+            </span>
+            <span className="mr-person-name">{author.name}</span>
+          </p>
+        </section>
+      ) : null}
       {stats.people.length ? (
         <section>
           <h3>People</h3>

@@ -310,6 +310,14 @@ export function createFakeGitLab() {
         },
       })
     }),
+    gitlab.query('AssignedFacts', ({ query }) => {
+      calls.push('AssignedFacts')
+      if (fake.noAutoMerge && query.includes('autoMerge')) {
+        return HttpResponse.json({ errors: [{ message: "Field 'autoMergeEnabled' doesn't exist on type 'MergeRequest'" }] })
+      }
+      const open = lists.assigned.filter((id) => mrs.get(id)?.state === 'opened').map(factsNode)
+      return HttpResponse.json({ data: { currentUser: { assigned: { nodes: open } } } })
+    }),
     gitlab.query('MergedFacts', async ({ variables }) => {
       calls.push('MergedFacts')
       if (fake.mergedDelay) await delay(fake.mergedDelay)

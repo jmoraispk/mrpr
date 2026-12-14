@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { MrOverview } from '../gitlab/mrOverview'
+import { RailSlot } from '../review/railSlot'
 import { hubRequest } from '../hub/api'
 import { describeHostError } from '../hub/hostErrors'
 import { Settings } from '../hub/Settings'
@@ -12,7 +13,7 @@ import { snoozedRows, useMutedGroups, withoutMuted } from './groups'
 import { KeyHelp } from './KeyHelp'
 import { useSidebar } from './listSettings'
 import type { QueueRow } from './model'
-import type { SidebarView } from './order'
+import { needsYouCount, type SidebarView } from './order'
 import { MrHeader, type HeaderRequest } from './mr/MrHeader'
 import { MrOverviewView } from './mr/MrOverview'
 import { MrPanel } from './mr/MrPanel'
@@ -21,11 +22,13 @@ import { NoticeBar } from './NoticeBar'
 import { focusNoteOf, markRowRead } from './readState'
 import { parseSiteRoute, reviewHash, type ReviewTab, type SiteRoute } from './route'
 import { Sidebar } from './sidebar/Sidebar'
+import { TreeColumn } from './sidebar/TreeColumn'
 import { useSidebarList } from './sidebar/useSidebarList'
 import { migrateSnoozed } from './state'
 import { useQueue } from './useQueue'
 import { useQueueKeys } from './useQueueKeys'
 import { useRowActions } from './useRowActions'
+import { useWide } from './useWide'
 
 const REAUTH_CODES = new Set(['signed_out', 'gitlab_authentication_failed'])
 
@@ -119,6 +122,12 @@ export function QueueApp() {
   const onCode = route.name === 'review' && route.tab !== 'overview'
   const [codeSidebar, setCodeSidebar] = useState(false)
   const showSidebar = !full && (onCode ? codeSidebar : sidebar.open)
+  // There the column keeps its place, width and top line, and holds the MR's files
+  // instead of the list. Narrow windows have no column beside the page: the review keeps its rail.
+  const wide = useWide()
+  const showTree = onCode && !full && !showSidebar && wide
+  const [railSlot, setRailSlot] = useState<HTMLDivElement | null>(null)
+  const showColumn = showSidebar || showTree
   const toggleList = () => {
     const now = parseSiteRoute(window.location.hash)
     if (now.name === 'review' && now.tab !== 'overview' && !now.full) setCodeSidebar((open) => !open)
@@ -126,8 +135,8 @@ export function QueueApp() {
   }
   // A drag cut short by hiding the sidebar (b, f) is dropped: the saved width shows.
   useEffect(() => {
-    if (!showSidebar) setDragWidth(null)
-  }, [showSidebar])
+    if (!showColumn) setDragWidth(null)
+  }, [showColumn])
   // What keys act on: with the sidebar hidden, the MR on screen. Otherwise the
   // selected row while the list shows it or it is the open MR; with nothing
   // selected and nothing open, the first row.
@@ -264,7 +273,7 @@ export function QueueApp() {
 
   return (
     <div
-      className={`q-shell${showSidebar ? '' : ' is-sidebar-hidden'}${openTarget ? ' has-mr' : ''}${
+      className={`q-shell${showColumn ? '' : ' is-sidebar-hidden'}${showTree ? ' has-tree' : ''}${openTarget ? ' has-mr' : ''}${
         route.name === 'settings' ? ' has-page' : ''
       }${helpOpen ? ' show-keys' : ''}`}
       style={{ ['--sidebar-width' as string]: `${width}px` }}
@@ -298,6 +307,20 @@ export function QueueApp() {
             if (list.flat[0]) setSelected(list.flat[0].key)
           }}
         />
+      ) : showTree ? (
+        <TreeColumn
+          slotRef={setRailSlot}
+          needsYou={needsYouCount(rows)}
+          updatedAt={queue.updatedAt}
+          refreshing={queue.refreshing}
+          onRefresh={queue.refresh}
+          width={width}
+          onResize={setDragWidth}
+          onResizeEnd={(next) => {
+            setDragWidth(null)
+            setSidebar({ ...sidebar, width: next })
+          }}
+        />
       ) : null}
       <main className="q-main-area">
         {route.name === 'queue' ? null : (
@@ -328,6 +351,7 @@ export function QueueApp() {
         {route.name === 'settings' ? (
           <Settings />
         ) : route.name === 'review' ? (
+          <RailSlot.Provider value={showTree ? railSlot : null}>
           <MrPanel
             key={openKey}
             target={route.target}
@@ -381,6 +405,7 @@ export function QueueApp() {
               />
             )}
           />
+          </RailSlot.Provider>
         ) : (
           <div className="q-welcome">
             <p>Click an MR to open it.</p>

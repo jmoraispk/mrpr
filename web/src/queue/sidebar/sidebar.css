@@ -36,6 +36,12 @@
 .sb-foot button { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
 .sb .q-dialog { color: var(--muted); font-size: 13px; }
 
+/* On Changes the column holds the MR's files: the review's rail, in the list's place. */
+.sb-tree-slot { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.sb-tree-slot > .file-rail { flex: 1; min-height: 0; border-right: 0; background: transparent; }
+/* As in the MR panel (mr.css): the column's own colours, in either theme. */
+.sb-tree-slot .rail-heading { border-bottom-color: var(--line-2); background: var(--surface-2); }
+.sb-tree-slot .dir-row:hover { background: var(--hl); }
 .sb-resize { position: absolute; top: 0; right: -3px; z-index: 2; width: 6px; height: 100%; cursor: col-resize; touch-action: none; }
 .sb-resize:hover, .sb-resize:focus-visible { background: var(--accent); outline: none; opacity: 0.5; }
 
@@ -74,7 +80,6 @@
 .sb-muted-label { margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--soft); color: var(--muted); font: 500 11px var(--font-body); }
 .sb-foot .sb-view-toggle { padding: 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; }
 
-.sb-reviews { display: inline-flex; gap: 2px; vertical-align: -2px; }
 .sb-chip { padding: 0 6px; border-radius: 99px; background: var(--ok-bg); color: var(--ok-ink); font-size: 11px; }
 .sb-chip.is-bad { background: var(--warm-bg); color: var(--warm-ink); font-weight: 600; }
 .sb-chip.is-moving { background: var(--soft); color: var(--ink); }

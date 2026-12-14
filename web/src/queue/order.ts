@@ -178,6 +178,10 @@ export function filterRows(
 
 export const repoGroupId = (row: QueueRow) => `repo:${row.hostId}:${row.project}`
 
+/** The top line's count: active MRs (not bots, snoozed or ticked) that need you. */
+export const needsYouCount = (rows: QueueRow[]) =>
+  rows.filter((row) => !row.folded && !row.snoozed && !row.done && row.attention === 'needs-you').length
+
 /**
  * One group per repository, ordered by their first row. Rows keep the order they come in, except
  * that a stack's MRs follow its base (see stackRows).

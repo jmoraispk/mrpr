@@ -15,6 +15,8 @@ export type ReviewState =
  * not say.
  */
 export type AutoMerge = 'train' | 'train-when-ready' | 'when-ready'
+/** Why an MR is in your list: you wrote it, review it, or it is assigned to you. */
+export type Role = 'author' | 'reviewer' | 'assignee'
 
 /** One MR you authored or were asked to review (open, or merged lately), with what the queue ranks it by. */
 export interface QueueMr {
@@ -28,7 +30,7 @@ export interface QueueMr {
   state: 'opened' | 'merged'
   /** When it merged; null while open. */
   mergedAt: string | null
-  roles: ('author' | 'reviewer')[]
+  roles: Role[]
   draft: boolean
   approved: boolean
   approvalsLeft: number
@@ -98,6 +100,16 @@ const factsQuery = (fields: string) => `query Facts {
   currentUser {
     authored: authoredMergeRequests(state: opened, first: 100, sort: UPDATED_DESC) { nodes { ${fields} } }
     reviewing: reviewRequestedMergeRequests(state: opened, first: 100, sort: UPDATED_DESC) { nodes { ${fields} } }
+  }
+}`
+
+/**
+ * MRs assigned to you. A list of its own: a third list of 100 in Facts would go past GitLab's
+ * complexity budget of 250.
+ */
+const assignedQuery = (fields: string) => `query AssignedFacts {
+  currentUser {
+    assigned: assignedMergeRequests(state: opened, first: 100, sort: UPDATED_DESC) { nodes { ${fields} } }
   }
 }`
 
@@ -193,24 +205,39 @@ export async function fetchQueueMrs(
   client: GitLabClient,
   signal?: AbortSignal,
 ): Promise<QueueMr[]> {
-  const data = await withAutoMerge(client, (fields) =>
-    client.graphql<{
-      currentUser: { authored: { nodes: RawMr[] }; reviewing: { nodes: RawMr[] } }
-    }>(factsQuery(fields), {}, signal),
-  )
-  return withRoles(data.currentUser.authored.nodes, data.currentUser.reviewing.nodes)
+  const [data, assigned] = await Promise.all([
+    withAutoMerge(client, (fields) =>
+      client.graphql<{
+        currentUser: { authored: { nodes: RawMr[] }; reviewing: { nodes: RawMr[] } }
+      }>(factsQuery(fields), {}, signal),
+    ),
+    // Assigned MRs add facts to rows the inbox lists anyway: without them the list still stands.
+    withAutoMerge(client, (fields) =>
+      client.graphql<{ currentUser: { assigned: { nodes: RawMr[] } } }>(assignedQuery(fields), {}, signal),
+    )
+      .then((result) => result.currentUser.assigned.nodes)
+      .catch((error: unknown) => {
+        if (signal?.aborted) throw error
+        return [] as RawMr[]
+      }),
+  ])
+  return withRoles([
+    [data.currentUser.authored.nodes, 'author'],
+    [data.currentUser.reviewing.nodes, 'reviewer'],
+    [assigned, 'assignee'],
+  ])
 }
 
 /** One MR per id, with the roles of the lists it came in. */
-function withRoles(authored: RawMr[], reviewing: RawMr[]): QueueMr[] {
+function withRoles(lists: [RawMr[], Role][]): QueueMr[] {
   const byId = new Map<number, QueueMr>()
-  const add = (raw: RawMr, role: 'author' | 'reviewer') => {
-    const mr = byId.get(numericId(raw.id)) ?? toQueueMr(raw)
-    if (!mr.roles.includes(role)) mr.roles.push(role)
-    byId.set(mr.id, mr)
+  for (const [nodes, role] of lists) {
+    for (const raw of nodes) {
+      const mr = byId.get(numericId(raw.id)) ?? toQueueMr(raw)
+      if (!mr.roles.includes(role)) mr.roles.push(role)
+      byId.set(mr.id, mr)
+    }
   }
-  for (const raw of authored) add(raw, 'author')
-  for (const raw of reviewing) add(raw, 'reviewer')
   return [...byId.values()]
 }
 
@@ -234,7 +261,10 @@ export async function fetchMergedMrs(
   const data = await client.graphql<{
     currentUser: { authored: { nodes: RawMr[] }; reviewing: { nodes: RawMr[] } }
   }>(MERGED_QUERY, { since: since.toISOString() }, signal)
-  return withRoles(data.currentUser.authored.nodes, data.currentUser.reviewing.nodes)
+  return withRoles([
+    [data.currentUser.authored.nodes, 'author'],
+    [data.currentUser.reviewing.nodes, 'reviewer'],
+  ])
 }
 
 const REPO_BATCH = 2

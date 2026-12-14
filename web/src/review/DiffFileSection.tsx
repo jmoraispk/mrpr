@@ -76,6 +76,8 @@ export interface DiffFileSectionProps {
   file: DiffFile
   discussions?: Discussion[]
   mode: DiffMode
+  /** Long lines wrap (the default) or scroll sideways. */
+  wrap?: boolean
   theme: DiffTheme
   showComments: boolean
   /** Height the stream reserved, held while the diff is still building. */
@@ -168,6 +170,7 @@ export function DiffFileSection({
   file,
   discussions = [],
   mode,
+  wrap = true,
   theme,
   showComments,
   reservedHeight,
@@ -692,13 +695,14 @@ export function DiffFileSection({
         onPointerCancelCapture={cancelDrag}
       >
         <DiffView
-          key={`${file.old_path}:${file.new_path}:${mode}:${theme}`}
+          key={`${file.old_path}:${file.new_path}:${mode}:${theme}:${wrap}`}
           ref={diffViewRef}
           diffFile={processedDiff}
           diffViewMode={
             mode === 'split' ? DiffModeEnum.Split : DiffModeEnum.Unified
           }
           diffViewTheme={theme}
+          diffViewWrap={wrap}
           diffViewHighlight={highlight}
           diffViewAddWidget={!readOnly}
           diffViewFontSize={12}
