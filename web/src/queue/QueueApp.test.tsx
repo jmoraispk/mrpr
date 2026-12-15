@@ -935,3 +935,13 @@ test('a on a merged MR does nothing', async () => {
   await new Promise((resolve) => setTimeout(resolve, 20))
   expect(transport.approve).not.toHaveBeenCalled()
 })
+
+test('a page loaded on Changes, where the MR list is not shown, still takes your theme', async () => {
+  delete document.documentElement.dataset.theme
+  await fake.store.set({ theme: 'dark' })
+  window.location.hash = '#/mr/gitlab.example.com/g%2Fsdk/1/changes'
+  renderApp()
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'))
+  expect(sidebar()).toBeNull()
+  delete document.documentElement.dataset.theme
+})

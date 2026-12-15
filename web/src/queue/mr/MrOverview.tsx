@@ -7,11 +7,13 @@ import { buildActivity } from '../activity'
 import { useActivityFilters } from '../activityFilters'
 import { activityStats } from '../activityPeople'
 import { lookKeyFor } from '../model'
+import { useStored } from '../state'
 import { isUnread, lastFromOthers, useThreadReads } from '../threadReads'
 import { ActivityList } from './ActivityList'
-import { ActivityPanel } from './ActivityPanel'
+import { ActivityPanel, type ActivitySort } from './ActivityPanel'
 import { Markdown } from './Markdown'
 
+const NONE: ReadonlySet<string> = new Set()
 const LONG_LINES = 12
 const LONG_CHARS = 1200
 
@@ -92,6 +94,10 @@ export function MrOverviewView({
     return ids
   }, [activity.items, me, since, threadReads.reads])
   const [pinned, setPinned] = useState<ReadonlySet<string>>(() => new Set())
+  // New first (the default) lists the threads unread as the MR opened on top; Time lists all in order.
+  const [sort, setSort] = useStored<ActivitySort>('activitySort', 'new', (stored) =>
+    stored === 'time' ? 'time' : 'new',
+  )
   useEffect(() => {
     if (!threadReads.loaded) return
     setPinned((current) =>
@@ -144,7 +150,7 @@ export function MrOverviewView({
             focusNoteId={focusNoteId}
             expanded={keptNow}
             unread={unread}
-            pinned={pinned}
+            pinned={sort === 'new' ? pinned : NONE}
             onRead={markRead}
           />
         </section>
@@ -155,6 +161,8 @@ export function MrOverviewView({
         lookKey={lookKey}
         person={person}
         onPerson={setPerson}
+        sort={sort}
+        onSort={setSort}
       />
     </div>
   )

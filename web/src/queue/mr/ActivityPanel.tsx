@@ -8,10 +8,18 @@ const SHOW_LABELS: Record<FilterKey, string> = {
   resolved: 'Resolved threads',
   commits: 'New commits',
   bots: 'Bot and AI comments',
-  other: 'Other activity (labels, assignees, edits)',
+  other: 'Other activity',
 }
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** How Activity is ordered: threads new to you first, or plain time order. */
+export type ActivitySort = 'new' | 'time'
+
+const SORTS: [ActivitySort, string, string][] = [
+  ['new', 'New first', 'Threads new since your last look first, then the rest in time order'],
+  ['time', 'Time', 'Everything in time order'],
+]
 
 /** Beside the threads: how busy the MR is, who commented (click to see only theirs), and what Activity shows. */
 export function ActivityPanel({
@@ -20,6 +28,8 @@ export function ActivityPanel({
   lookKey,
   person,
   onPerson,
+  sort,
+  onSort,
 }: {
   /** Who opened the MR: named here, not in the header. */
   author: { name: string; username: string; avatarUrl?: string | null } | null
@@ -33,6 +43,8 @@ export function ActivityPanel({
   lookKey: string
   person: string | null
   onPerson: (username: string | null) => void
+  sort: ActivitySort
+  onSort: (sort: ActivitySort) => void
 }) {
   const settings = useActivityFilters(lookKey)
   return (
@@ -51,8 +63,8 @@ export function ActivityPanel({
           Only people
           <small>
             {stats.bots
-              ? `hides ${count(stats.bots, 'comment')} from bots and AI reviewers`
-              : 'hides bots and AI reviewers'}
+              ? `hides ${count(stats.bots, 'comment')} from bots`
+              : 'hides bots'}
           </small>
         </span>
       </label>
@@ -84,6 +96,23 @@ export function ActivityPanel({
           ))}
         </section>
       ) : null}
+      <section>
+        <h3 id="mr-sort-heading">Sort</h3>
+        <div className="mr-sort" role="radiogroup" aria-labelledby="mr-sort-heading">
+          {SORTS.map(([value, label, title]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={sort === value}
+              title={title}
+              onClick={() => onSort(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
       <section>
         <h3>Show</h3>
         {FILTER_KEYS.filter((key) => key !== 'bots').map((key) => (

@@ -553,3 +553,40 @@ test('the people filter resets on another MR', async () => {
   )
   expect(screen.queryByText(/^Showing threads with/)).toBeNull()
 })
+
+test('Sort: New first lists unread threads on top; Time lists everything in order, and is kept', async () => {
+  const user = userEvent.setup()
+  show()
+  const order = () =>
+    [...document.querySelectorAll('[data-discussion-id]')].map((el) => el.getAttribute('data-discussion-id'))
+  const panel = screen.getByRole('complementary', { name: 'Activity panel' })
+  const sort = within(panel).getByRole('radiogroup', { name: 'Sort' })
+  expect(within(sort).getByRole('radio', { name: 'New first' })).toHaveAttribute('aria-checked', 'true')
+  await waitFor(() => expect(order()).toEqual(['mine', 'open']))
+  expect(screen.getByText('Unread · 1')).toBeInTheDocument()
+
+  await user.click(within(sort).getByRole('radio', { name: 'Time' }))
+  expect(within(sort).getByRole('radio', { name: 'Time' })).toHaveAttribute('aria-checked', 'true')
+  expect(order()).toEqual(['open', 'mine'])
+  expect(screen.queryByText(/^Unread ·/)).toBeNull()
+  expect(screen.getByText('New since last review')).toBeInTheDocument()
+  await waitFor(async () => expect(await platform().store.get('activitySort')).toBe('time'))
+})
+
+test('Only people names how many bot comments it hides, and Other activity is short', () => {
+  show({
+    overview: overview({
+      discussions: [
+        {
+          id: 'bot',
+          resolvable: false,
+          resolved: false,
+          notes: [note(9, 'renovate', 'Bump', '2026-10-10T09:00:00Z', { author: person('renovate', true) })],
+        },
+      ],
+    }),
+  })
+  const panel = screen.getByRole('complementary', { name: 'Activity panel' })
+  expect(within(panel).getByText('hides 1 comment from bots')).toBeInTheDocument()
+  expect(within(panel).getByRole('checkbox', { name: 'Other activity' })).toBeInTheDocument()
+})

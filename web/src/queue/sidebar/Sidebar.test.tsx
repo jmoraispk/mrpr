@@ -11,6 +11,7 @@ import type { RowGroup } from '../order'
 import { useMutedGroups } from '../groups'
 import type { SidebarView } from '../order'
 import { Sidebar } from './Sidebar'
+import { useTheme } from '../theme'
 import { useSidebarList } from './useSidebarList'
 
 const H = 'gitlab.example.com'
@@ -78,8 +79,10 @@ function Harness({
   const [muted] = useMutedGroups()
   const list = useSidebarList(rows, isMine, view, muted)
   const [selected, setSelected] = useState<string | null>(null)
+  const theme = useTheme()
   return (
     <Sidebar
+      theme={theme}
       rows={rows}
       list={list}
       loading={false}
