@@ -11,6 +11,7 @@ import type {
 import type { MrprResponse, ReviewOp } from '../core/messages'
 import { platform } from '../platform/platform'
 import type { MrOverview } from '../gitlab/mrOverview'
+import type { MrPipeline } from '../gitlab/mrPipeline'
 import { lookKeyFor } from '../queue/model'
 import type { MrprTransport, InlineCommentInput, ReviewTarget } from './types'
 
@@ -43,6 +44,7 @@ const RETRYABLE: ReadonlySet<ReviewOp> = new Set<ReviewOp>([
   'approve',
   'unapprove',
   'getOverview',
+  'getPipeline',
 ])
 
 const LAST_LOOK_KEY = 'lastLook'
@@ -127,6 +129,7 @@ export function createRuntimeTransport(target: ReviewTarget): MrprTransport {
     getFile: (path: string, ref: string) => send<string>('getFile', target, { path, ref }),
     commitsSince: (sha: string) => send<number>('commitsSince', target, { sha }),
     getOverview: () => send<MrOverview>('getOverview', target),
+    getPipeline: () => send<MrPipeline>('getPipeline', target),
     rebase: () => send<null>('rebase', target).then(() => undefined),
     lastLook: async () => (await looks())[lookKey]?.headSha ?? null,
     markLooked: async (headSha: string) => {

@@ -10,6 +10,7 @@ import {
 import { GitLabError } from '../gitlab/errors'
 import { listAuthored, listReviewRequested } from '../gitlab/mergeRequests'
 import { fetchMrOverview } from '../gitlab/mrOverview'
+import { fetchMrPipeline } from '../gitlab/mrPipeline'
 import {
   fetchMergedMrs,
   fetchQueueMrs,
@@ -155,6 +156,8 @@ async function runReview(
     }
     case 'getOverview':
       return fetchMrOverview(client, project, iid)
+    case 'getPipeline':
+      return fetchMrPipeline(client, project, iid)
     case 'rebase':
       return rebase(client, project, iid).then(() => null)
     case 'commitsSince':
