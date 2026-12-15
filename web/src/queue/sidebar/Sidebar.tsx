@@ -19,7 +19,7 @@ import {
   type SidebarView,
   type SortBy,
 } from '../order'
-import { useTheme } from '../theme'
+import type { useTheme } from '../theme'
 import { FiltersPanel } from './FiltersPanel'
 import { MrGroup } from './MrGroup'
 import { MrRow } from './MrRow'
@@ -28,6 +28,8 @@ import { SidebarResizer } from './SidebarResizer'
 import type { SidebarList } from './useSidebarList'
 
 export interface SidebarProps {
+  /** The light/dark choice: kept by the page, so it holds when this list is not on screen. */
+  theme: ReturnType<typeof useTheme>
   /** Every row, for the header and footer counts. */
   rows: QueueRow[]
   list: SidebarList
@@ -109,8 +111,8 @@ export function Sidebar({
   onRefresh,
   onResize,
   onResizeEnd,
+  theme,
 }: SidebarProps) {
-  const theme = useTheme()
   const [filtersOpen, setFiltersOpen] = useFiltersOpen()
   const [muted] = useMutedGroups()
   // The filters away from their defaults.

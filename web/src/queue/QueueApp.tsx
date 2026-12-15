@@ -28,6 +28,7 @@ import { migrateSnoozed } from './state'
 import { useQueue } from './useQueue'
 import { useQueueKeys } from './useQueueKeys'
 import { useRowActions } from './useRowActions'
+import { useTheme } from './theme'
 import { useWide } from './useWide'
 
 const REAUTH_CODES = new Set(['signed_out', 'gitlab_authentication_failed'])
@@ -124,6 +125,9 @@ export function QueueApp() {
   const showSidebar = !full && (onCode ? codeSidebar : sidebar.open)
   // There the column keeps its place, width and top line, and holds the MR's files
   // instead of the list. Narrow windows have no column beside the page: the review keeps its rail.
+  // Here, not in the sidebar: on Changes, or with the list hidden, the sidebar is
+  // not on screen, and a page loaded then must still take your theme.
+  const theme = useTheme()
   const wide = useWide()
   const showTree = onCode && !full && !showSidebar && wide
   const [railSlot, setRailSlot] = useState<HTMLDivElement | null>(null)
@@ -302,6 +306,7 @@ export function QueueApp() {
     >
       {showSidebar ? (
         <Sidebar
+          theme={theme}
           rows={rows}
           list={list}
           loading={queue.isLoading}
