@@ -21,7 +21,33 @@
 
 /* The header: title, who wants to merge what, and the actions. */
 .mr-header { padding-bottom: 4px; }
-.mr-head-controls { float: right; display: flex; gap: 6px; margin-left: 12px; }
+/* Right of the title: the buttons, and under them the pipeline and merge box. */
+.mr-head-side { float: right; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; margin-left: 16px; }
+.mr-head-controls { display: flex; gap: 6px; }
+.mr-pipe { box-sizing: border-box; width: 260px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; color: var(--muted); font-size: 12px; }
+.mr-pipe p { margin: 0; }
+.mr-pipe a { color: inherit; }
+.mr-pipe-head { display: flex; gap: 4px; align-items: baseline; color: var(--ink-2); }
+.mr-pipe-head > a, .mr-pipe-head { font-weight: 600; }
+.mr-pipe-status { font-weight: 400; }
+.mr-pipe-status.is-success { color: var(--ok-ink); }
+.mr-pipe-status.is-failed { color: var(--warm-ink); }
+.mr-pipe-jobs { margin-left: auto; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.mr-pipe-bar { height: 6px; margin: 6px 0 4px; overflow: hidden; border-radius: 99px; background: var(--soft); }
+.mr-pipe-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 1s linear; }
+.mr-pipe-bar.is-success > span { background: var(--ok-ink); }
+.mr-pipe-bar.is-failed > span, .mr-pipe-bar.is-canceled > span { background: var(--warm-ink); }
+.mr-pipe-bar.is-skipped > span, .mr-pipe-bar.is-manual > span { background: var(--line-4); }
+/* Running with nothing to measure by: a soft full bar, no claim of how far. */
+.mr-pipe-bar.is-unknown > span { width: 100% !important; opacity: .35; }
+.mr-pipe-time { font-variant-numeric: tabular-nums; }
+.mr-pipe-bar.is-over + .mr-pipe-time { color: var(--warm-ink); }
+.mr-pipe-merge { color: var(--ink-2); }
+.mr-pipe-time + .mr-pipe-merge, .mr-pipe-bar + .mr-pipe-merge { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line-3); }
+.mr-pipe code { font: 11px var(--font-mono); }
+@media (prefers-reduced-motion: reduce) { .mr-pipe-bar > span { transition: none; } }
+/* No room beside the title on a narrow screen: the header's pipeline chip says enough there. */
+@media (max-width: 720px) { .mr-pipe { display: none; } }
 /* Icon buttons: GitLab, full screen, close. Their names are in aria-label and title. */
 .mr-head-controls button { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink-2); font-size: 15px; cursor: pointer; }
 .mr-head-controls button:hover { border-color: var(--accent); color: var(--accent); }

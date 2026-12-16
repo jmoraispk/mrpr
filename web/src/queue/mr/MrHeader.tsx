@@ -28,6 +28,7 @@ import {
 } from '../iconSet'
 import { Icon } from '../icons'
 import { DetailsStrip } from './DetailsStrip'
+import { PipelineBox } from './PipelineBox'
 import { When } from './When'
 
 /** An action asked for from the keyboard, run once by the header. */
@@ -126,6 +127,7 @@ export function MrHeader({
 
   return (
     <header className="mr-header">
+      <div className="mr-head-side">
       <div className="mr-head-controls">
         {onToggleList ? (
           <button
@@ -164,6 +166,8 @@ export function MrHeader({
         <a href={closeHref} data-key="Esc" aria-label="Close" title="Close (Esc)">
           <Icon icon={faXmark} />
         </a>
+      </div>
+      <PipelineBox target={target} webUrl={overview?.webUrl || row?.webUrl || null} />
       </div>
       <h2 className="mr-title">
         {title}

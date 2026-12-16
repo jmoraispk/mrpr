@@ -16,6 +16,7 @@ export type ReviewOp =
   | 'getFile'
   | 'commitsSince'
   | 'getOverview'
+  | 'getPipeline'
   | 'rebase'
 
 export type HubOp =

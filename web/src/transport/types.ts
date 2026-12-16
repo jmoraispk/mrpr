@@ -1,4 +1,5 @@
 import type { MrOverview } from '../gitlab/mrOverview'
+import type { MrPipeline } from '../gitlab/mrPipeline'
 import type {
   MrprConfig,
   DiffFile,
@@ -49,6 +50,8 @@ export interface MrprTransport {
   markLooked?(headSha: string): Promise<void>
   /** The MR page's overview: description, people, status and every thread. */
   getOverview?(signal?: AbortSignal): Promise<MrOverview>
+  /** The head pipeline's progress and how the MR merges: small, so it can refresh while a pipeline runs. */
+  getPipeline?(signal?: AbortSignal): Promise<MrPipeline>
   /** Ask GitLab to rebase the source branch. */
   rebase?(): Promise<void>
 }
