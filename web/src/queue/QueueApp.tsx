@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { MrOverview } from '../gitlab/mrOverview'
@@ -9,6 +10,7 @@ import { useUnreadTitle } from '../hub/useInbox'
 import { ACTIVE_POLL_MAX_AGE_MS } from '../inbox/types'
 import { platform } from '../platform/platform'
 import type { ReviewTarget } from '../transport/types'
+import { youApproved } from './approval'
 import { snoozedRows, useMutedGroups, withoutMuted } from './groups'
 import { KeyHelp } from './KeyHelp'
 import { useSidebar } from './listSettings'
@@ -48,6 +50,7 @@ const sameMr = (row: QueueRow, target: ReviewTarget) =>
 
 /** The signed-in site: every MR on the left, the open one (or settings, or snoozed) on the right. */
 export function QueueApp() {
+  const queryClient = useQueryClient()
   const route = useSiteRoute()
   // Old snoozes become Done, once per browser.
   useEffect(() => {
@@ -268,11 +271,19 @@ export function QueueApp() {
       },
       help: () => setHelpOpen((value) => !value),
       // Like GitLab: you cannot approve your own MR, nor a merged one.
-      approve: () =>
-        current &&
-        !(current.mr && isMine(current)) &&
-        current.mr?.state !== 'merged' &&
-        actions.approve(current),
+      approve() {
+        if (!current || (current.mr && isMine(current)) || current.mr?.state === 'merged') return
+        // Approving twice is refused by GitLab: say it stands instead.
+        const overview = queryClient.getQueryData<MrOverview>([
+          'overview',
+          `${current.hostId}/${current.project}/${current.iid}`,
+        ])
+        if (youApproved(meFor(current.hostId), overview, current)) {
+          actions.inform(`You already approved ${current.title}`)
+          return
+        }
+        actions.approve(current)
+      },
       snooze: () => current && actions.snooze(current),
       done: () => current && actions.markDone(current),
       reply: () => ask('reply'),
@@ -407,6 +418,7 @@ export function QueueApp() {
                   listShown={showSidebar}
                   onToggleList={toggleList}
                   onApprove={() => asRow && actions.approve(asRow)}
+                  onRevoke={() => asRow && actions.revoke(asRow)}
                   onSnooze={() => openRow && actions.snooze(openRow)}
                   onReply={(id) => {
                     setReplyTo(id)

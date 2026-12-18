@@ -945,3 +945,13 @@ test('a page loaded on Changes, where the MR list is not shown, still takes your
   expect(sidebar()).toBeNull()
   delete document.documentElement.dataset.theme
 })
+
+test('a on an MR you already approved asks GitLab nothing and says so', async () => {
+  hosts[0].mrs[0].reviewers = [{ username: 'joao', name: 'Joao', state: 'APPROVED' }]
+  renderApp()
+  await screen.findAllByRole('article')
+  expect(selectedText()).toContain('Retry budget for webhooks')
+  fireEvent.keyDown(window, { key: 'a' })
+  expect(await screen.findByText('You already approved Retry budget for webhooks')).toBeInTheDocument()
+  expect(transport.approve).not.toHaveBeenCalled()
+})

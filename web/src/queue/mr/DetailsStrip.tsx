@@ -39,7 +39,10 @@ export function DetailsStrip({
           overview.reviewers.map((reviewer) => (
             <span key={reviewer.username} className="mr-who">
               <span>{reviewer.username === me ? 'You' : reviewer.name}</span>
-              <ReviewMark state={reviewer.state} />
+              {/* An approval that stands shows as one, whatever the review state says. */}
+              <ReviewMark
+                state={overview.approvedBy.some((a) => a.username === reviewer.username) ? 'APPROVED' : reviewer.state}
+              />
             </span>
           ))
         ) : (

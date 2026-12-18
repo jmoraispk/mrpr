@@ -27,6 +27,7 @@ import {
   faXmark,
 } from '../iconSet'
 import { Icon } from '../icons'
+import { youApproved } from '../approval'
 import { DetailsStrip } from './DetailsStrip'
 import { PipelineBox } from './PipelineBox'
 import { When } from './When'
@@ -47,6 +48,7 @@ export function MrHeader({
   fullHref,
   closeHref,
   onApprove,
+  onRevoke,
   onSnooze,
   onReply,
   request,
@@ -64,6 +66,8 @@ export function MrHeader({
   fullHref: string
   closeHref: string
   onApprove: () => void
+  /** Take back your approval. */
+  onRevoke?: () => void
   onSnooze: () => void
   /** Reply happens in the Overview's thread; the header points to it. */
   onReply: (discussionId: string) => void
@@ -88,6 +92,8 @@ export function MrHeader({
   const isMine = Boolean(me) && author === me
   // A merged MR takes no more reviews.
   const merged = overview?.state === 'merged' || row?.mr?.state === 'merged'
+  // Your approval stands: GitLab refuses a second one, so the header offers to take it back.
+  const approved = youApproved(me, overview, row)
   // The thread waiting on you, from the MR itself: opening it marks the inbox read.
   const waitingId =
     (overview ? waitingOnYou(overview.discussions, me) : null) ??
@@ -203,7 +209,12 @@ export function MrHeader({
       {row ? <TagList tags={row.tags.filter((tag) => !LIST_ONLY.has(tag.kind))} /> : null}
       {overview ? <DetailsStrip overview={overview} host={target.hostId} me={me} rebase={rebase} /> : null}
       <div className="mr-actions">
-        {isMine || merged ? null : (
+        {isMine || merged ? null : approved ? (
+          <button type="button" className="mr-revoke" onClick={onRevoke} title="You approved this MR. Click to withdraw your approval.">
+            <Icon icon={faCheck} />
+            Revoke approval
+          </button>
+        ) : (
           <button type="button" className="q-primary" onClick={onApprove} data-key="a">
             <Icon icon={faCheck} />
             Approve
