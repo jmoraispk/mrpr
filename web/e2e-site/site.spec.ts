@@ -416,10 +416,11 @@ test('request changes tags the author and is signed', async ({ page }) => {
   await signIn(page)
   await expect(page.getByRole('article').first()).toContainText('Retry budget for webhooks')
 
-  // x starts request changes in the selected row.
+  // x opens the comment box with Request changes ticked.
   await page.keyboard.press('x')
+  await expect(page.getByRole('checkbox', { name: /^Request changes/ })).toBeChecked()
   await page
-    .getByRole('textbox', { name: 'Request changes' })
+    .getByRole('textbox', { name: 'Comment' })
     .pressSequentially('add the invoice ID to the error')
   await page.getByRole('button', { name: 'Post' }).click()
 
@@ -470,10 +471,10 @@ test('one click opens the MR beside the queue: description, the thread that matt
   )
   await expect(panel.getByText('Should the budget reset on success?')).toBeVisible()
   await expect(panel.getByText('Typo')).toHaveCount(0)
-  await expect(panel.getByText(/1 hidden by the Show options/)).toBeVisible()
+  await expect(panel.getByText(/1 hidden: 1 resolved thread/)).toBeVisible()
   const thread = panel.locator('[data-discussion-id="d5"]')
-  // The reply box is idle until clicked, then a rich editor.
-  await thread.getByRole('textbox', { name: 'Reply' }).click()
+  // The reply is one folded line until opened, then a rich editor.
+  await thread.getByRole('button', { name: 'Reply…' }).click()
   await expect(thread.locator('.rich-reply-input')).toBeFocused()
   await page.keyboard.type('Only on success')
   await thread.getByRole('button', { name: 'Reply' }).click()
@@ -511,7 +512,7 @@ test('rebase when GitLab says it is needed', async ({ page }) => {
 test('tabs, sort and filters stay as you left them after a reload', async ({ page }) => {
   await fakeGitLab(page)
   await signIn(page)
-  await page.getByRole('tab', { name: /^From me \(2\)/ }).click()
+  await page.getByRole('tab', { name: /^From me \(1\)/ }).click()
   await page.getByRole('combobox', { name: /^Sort/ }).selectOption('size')
   await page.getByRole('button', { name: 'Smallest first' }).click()
   await page.getByRole('button', { name: /^Filters/ }).click()
@@ -857,8 +858,8 @@ test('a reply typed with Ctrl+B and a list posts Markdown', async ({ page }) => 
   await signIn(page)
   await page.getByRole('article').filter({ hasText: 'Retry budget for webhooks' }).click()
   const thread = page.locator('[data-discussion-id="d5"]')
-  await thread.getByRole('textbox', { name: 'Reply' }).click()
-  // The idle field turns into the editor on click.
+  await thread.getByRole('button', { name: 'Reply…' }).click()
+  // The folded line turns into the editor on click.
   const live = thread.locator('.rich-reply-input')
   await expect(live).toBeFocused()
   await page.keyboard.type('Plan: ')
@@ -889,7 +890,7 @@ test('the header composer reads in the light theme: light box, dark text', async
   await fakeGitLab(page, { scope: 'api' })
   await signIn(page)
   await page.getByRole('article').filter({ hasText: 'Retry budget for webhooks' }).click()
-  await page.getByRole('button', { name: 'Request changes' }).click()
+  await page.locator('.mr-actions').getByRole('button', { name: 'Comment' }).click()
   const box = page.locator('.mr-compose .rich-reply')
   await expect(box.locator('.rich-reply-input')).toBeFocused()
   // --surface-2 and --ink in the light tokens, not the review screen's dark navy.
@@ -907,7 +908,7 @@ test('keys typed while the editor downloads stay in the box, never approve or sn
   await signIn(page)
   const row = page.getByRole('article').filter({ hasText: 'Retry budget for webhooks' })
   await row.click()
-  await page.getByRole('button', { name: 'Request changes' }).click()
+  await page.locator('.mr-actions').getByRole('button', { name: 'Comment' }).click()
   await page.keyboard.type(' as said')
   const live = page.locator('.mr-compose .rich-reply-input')
   await expect(live).toBeFocused()
@@ -960,8 +961,12 @@ test('a merged MR stays listed with its chip until ticked; Show merged off hides
   await signIn(page)
   await page.getByRole('tab', { name: /^From me/ }).click()
   const merged = page.getByRole('article').filter({ hasText: 'Ship the parser' })
-  await expect(merged.getByText('Merged', { exact: true })).toBeVisible()
+  // Hidden by default.
+  await expect(page.getByRole('article').first()).toBeVisible()
+  await expect(merged).toHaveCount(0)
   await page.getByRole('button', { name: /^Filters/ }).click()
+  await page.getByRole('checkbox', { name: 'Show merged' }).check()
+  await expect(merged.getByText('Merged', { exact: true })).toBeVisible()
   await page.getByRole('checkbox', { name: 'Show merged' }).uncheck()
   await expect(merged).toHaveCount(0)
 })
