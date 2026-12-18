@@ -64,6 +64,8 @@
 .mr-author { margin: 0; cursor: default; }
 .mr-author:hover { background: none; }
 .mr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+/* Your approval stands: the button takes it back, in the approved colour. */
+.mr-actions .mr-revoke { color: var(--ok-ink); }
 .mr-actions button { display: inline-flex; align-items: center; gap: 7px; }
 .mr-actions .q-icon { font-size: 13px; }
 /* Phone: one row of actions; Approve keeps its word, the rest are icons with names for screen readers and tooltips. */
@@ -150,8 +152,10 @@
 }
 
 /* The embedded code view takes the app's colours for the current theme: the
-   review palette's names map onto the landing tokens, light or dark. */
-.q-shell .app-shell.is-embedded {
+   review palette's names map onto the landing tokens, light or dark. The file tree,
+   when it sits in the queue's left column, is the code view's too. */
+.q-shell .app-shell.is-embedded,
+.q-shell .sb-tree-slot {
   --canvas: var(--surface); --panel: var(--surface-2); --panel-raised: var(--surface);
   --panel-soft: var(--soft); --hairline: var(--line-2); --hairline-bright: var(--line);
   --faint: var(--muted); --mrpr: var(--accent);
@@ -164,9 +168,11 @@
   color-scheme: light;
   font: 14px/1.45 var(--sans);
 }
-:root[data-theme='dark'] .q-shell .app-shell.is-embedded { --warning: #d4a84f; color-scheme: dark; }
+:root[data-theme='dark'] .q-shell .app-shell.is-embedded,
+:root[data-theme='dark'] .q-shell .sb-tree-slot { --warning: #d4a84f; color-scheme: dark; }
 /* Colours the code view hard-codes for its dark look, in the app's tokens. */
 .q-shell .app-shell.is-embedded .stat-deletion,
+.q-shell .sb-tree-slot .stat-deletion,
 .q-shell .app-shell.is-embedded .diff-placeholder code.removed { color: var(--minus); }
 .q-shell .app-shell.is-embedded .diff-placeholder code.added { color: var(--plus); }
 .q-shell .app-shell.is-embedded .fallback-notice { color: var(--warning); }
