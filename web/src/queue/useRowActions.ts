@@ -31,6 +31,8 @@ export function useRowActions() {
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: QUEUE_QUERY_KEY })
     void queryClient.invalidateQueries({ queryKey: INBOX_QUERY_KEY })
+    // The open MR's header shows who approved: read it again too.
+    void queryClient.invalidateQueries({ queryKey: ['overview'] })
   }
   const once = async (key: string, work: () => Promise<void>) => {
     if (inFlight.current.has(key)) return
@@ -97,6 +99,19 @@ export function useRowActions() {
     setMuted(next)
   }
 
+  /** Take back your approval, as GitLab's Revoke approval does. */
+  function revoke(row: QueueRow) {
+    void once(row.key, async () => {
+      try {
+        await createRuntimeTransport(targetOf(row)).unapprove!()
+        setNotice({ kind: 'info', message: `Approval withdrawn: ${row.title}` })
+        refresh()
+      } catch {
+        setNotice({ kind: 'error', message: `Couldn't withdraw your approval of ${row.title}. It still stands in GitLab.` })
+      }
+    })
+  }
+
   function undo() {
     if (notice?.kind === 'muted') {
       unmute(notice.group.id)
@@ -129,5 +144,17 @@ export function useRowActions() {
     })
   }
 
-  return { notice, approve, markDone, snooze, mute, unmute, muted, undo, dismiss: () => setNotice(null) }
+  return {
+    notice,
+    approve,
+    revoke,
+    markDone,
+    snooze,
+    mute,
+    unmute,
+    muted,
+    undo,
+    inform: (message: string) => setNotice({ kind: 'info', message }),
+    dismiss: () => setNotice(null),
+  }
 }

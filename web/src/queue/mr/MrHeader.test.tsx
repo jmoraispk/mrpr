@@ -92,6 +92,7 @@ const OVERVIEW = {
 
 let fake: ReturnType<typeof createFakePlatform>
 const onApprove = vi.fn()
+const onRevoke = vi.fn()
 const onSnooze = vi.fn()
 const onReply = vi.fn()
 
@@ -121,6 +122,7 @@ function header(
         fullHref="#/mr/h/g%2Fp/1/full"
         closeHref="#/"
         onApprove={onApprove}
+        onRevoke={onRevoke}
         onSnooze={onSnooze}
         onReply={onReply}
         request={request}
@@ -361,4 +363,26 @@ test('a merged MR offers no Approve, Request changes or Nudge', () => {
   expect(screen.queryByRole('button', { name: 'Comment' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Nudge' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Snooze' })).toBeInTheDocument()
+})
+
+test('once you approved, the header offers Revoke approval instead of a second Approve', async () => {
+  const user = userEvent.setup()
+  onRevoke.mockClear()
+  show(row(), {
+    ...OVERVIEW,
+    // GitLab's review state can read unreviewed again while the approval still counts.
+    reviewers: [{ username: 'joao', name: 'Joao', avatarUrl: null, state: 'UNREVIEWED' }],
+    approvedBy: [{ username: 'joao', name: 'Joao' }],
+  } as MrOverview)
+  expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+  const strip = screen.getByRole('list', { name: 'Details' })
+  expect(within(strip).queryByRole('img', { name: 'to review' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Revoke approval' }))
+  expect(onRevoke).toHaveBeenCalledOnce()
+})
+
+test('without the overview yet, the list row says whether you approved', () => {
+  show(row({ mr: { ...row().mr!, reviewers: [{ username: 'joao', name: 'Joao', state: 'APPROVED' }] } }), null)
+  expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Revoke approval' })).toBeInTheDocument()
 })

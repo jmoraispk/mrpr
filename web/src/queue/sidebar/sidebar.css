@@ -38,7 +38,7 @@
 
 /* On Changes the column holds the MR's files: the review's rail, in the list's place. */
 .sb-tree-slot { display: flex; flex: 1; min-height: 0; flex-direction: column; }
-.sb-tree-slot > .file-rail { flex: 1; min-height: 0; border-right: 0; background: transparent; }
+.sb-tree-slot > .file-rail { flex: 1; min-height: 0; border-right: 0; background: var(--surface-2); }
 /* As in the MR panel (mr.css): the column's own colours, in either theme. */
 .sb-tree-slot .rail-heading { border-bottom-color: var(--line-2); background: var(--surface-2); }
 .sb-tree-slot .dir-row:hover { background: var(--hl); }
